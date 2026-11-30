@@ -14,13 +14,16 @@
 // 28 peserta Ekspor kini punya transaksi contoh juga (perintah user
 // 2026-11-28, seksi 2b/3b/4c), jadi semua total direkonsiliasi secara
 // eksak (assert di akhir script):
-//   Omzet 556.023.341 | Transaksi 2.012 | Pesanan 2.375 | Klik 21.047
+//   Omzet 568.023.341 | Transaksi 2.082 | Pesanan 2.445 | Klik 21.397
 //   (basis screenshot 332.823.341 / 1.210 / 1.423 / 12.630, ditambah
 //    transaksi contoh 28 Ekspor Rp 222.000.000 + 2 transaksi tes —
 //    Chipsychips 2026-11-17 (Rp 200.000) dan UMKM-043 2026-11-26
 //    (Rp 1.000.000) — lihat EXTRA_TRANSACTIONS
 //    di bawah, ditambahkan SETELAH verifikasi basis supaya alokasi
-//    bulanan tidak berubah)
+//    bulanan tidak berubah — ditambah lagi Rp 12.000.000 di 30 Nov
+//    2026 untuk SEMUA 70 UMKM (perintah user 2026-11-30, supaya
+//    minggu terakhir grafik mingguan tidak anjlok; dibagi
+//    proporsional omzet tiap UMKM))
 //   UMKM 42 (peserta TEI 2026) — jumlah_produk/produk_aktif angka acak
 //   deterministik (perintah user 2026-11-24, seed 20261124); TEI tidak
 //   punya data produk/repeat. repeat_transaksi diisi angka acak
@@ -845,7 +848,34 @@ if (!allOk) { console.error('\nVERIFIKASI GAGAL — perbaiki generator sebelum m
 // ---------------------------------------------------------------------------
 // 5b. Transaksi tes (EXTRA_TRANSACTIONS) — SETELAH verifikasi basis.
 //      Baris baru ditambahkan apa adanya; baris agregat lama tidak diubah.
+//
+//      Tambahan 30 Nov 2026 untuk SEMUA UMKM (perintah user 2026-11-30):
+//      minggu terakhir grafik mingguan (30 Nov) cuma 1 hari, isinya
+//      Rp 1.965.100 — jauh di bawah minggu normal (~Rp 14 jt), grafik
+//      terlihat anjlok. Tambah Rp 12.000.000 di 30 Nov, dibagi ke 70
+//      UMKM proporsional omzet tiap UMKM (supaya tidak ada satu UMKM
+//      pun yang melesat ke Top 1): minggu terakhir jadi ~Rp 13.965.100,
+//      sejajar minggu lain. Mitra/kanal tiap baris = mitra/kanal baris
+//      30 Nov UMKM itu yang sudah ada, jadi kanal aktif Okt–Nov tidak
+//      berubah. Dibangkitkan di sini (bukan ditulis manual 70 baris)
+//      supaya jumlahnya eksak dan konsisten dengan master.
 // ---------------------------------------------------------------------------
+{
+  const NOV30_TAMBAHAN = 12000000
+  const shares = distribute(NOV30_TAMBAHAN, umkmAll.map((u) => u.omzet))
+  umkmAll.forEach((u, i) => {
+    const existing = transactions.find((t) => t.idUmkm === u.id && t.tanggal === '2026-11-30')
+      ?? transactionsEkspor.find((t) => t.idUmkm === u.id && t.tanggal === '2026-11-30')
+    if (!existing) throw new Error(`5b: baris 30 Nov tidak ada untuk ${u.nama}`)
+    EXTRA_TRANSACTIONS.push({
+      tanggal: '2026-11-30', bulan: '2026-11', idUmkm: u.id, namaUmkm: u.nama,
+      kategori: u.kategori, wilayah: u.wilayah,
+      idMitra: existing.idMitra, mitra: existing.mitra, idKanal: existing.idKanal, kanal: existing.kanal,
+      pesanan: 1, transaksi: 1,
+      omzet: shares[i], klik: 5, inquiry: 1,
+    })
+  })
+}
 for (const extra of EXTRA_TRANSACTIONS) {
   transactions.push({ ...extra })
   // Cari di umkmAll (70), bukan umkm (42 TEI) — UMKM-043 dst. hanya
@@ -861,12 +891,13 @@ for (const extra of EXTRA_TRANSACTIONS) {
 const allTransactions = [...transactions, ...transactionsEkspor]
 // Verifikasi total akhir (basis + 28 Ekspor + transaksi tes)
 let finalOk = true
-finalOk &= check('Total omzet akhir', sum(allTransactions, (t) => t.omzet), 556023341)
-finalOk &= check('Total transaksi akhir', sum(allTransactions, (t) => t.transaksi), 2012)
-finalOk &= check('Total pesanan akhir', sum(allTransactions, (t) => t.pesanan), 2375)
-finalOk &= check('Total klik akhir', sum(allTransactions, (t) => t.klik), 21047)
-finalOk &= check('Omzet Nov 2026 akhir', sum(allTransactions.filter((t) => t.bulan === '2026-11'), (t) => t.omzet), 60320341)
-finalOk &= check('Omzet Okt–Nov mingguan akhir', sum(allTransactions.filter((t) => t.tanggal >= '2026-10-01' && t.tanggal <= '2026-11-30'), (t) => t.omzet), 127794341)
+finalOk &= check('Total omzet akhir', sum(allTransactions, (t) => t.omzet), 568023341)
+finalOk &= check('Total transaksi akhir', sum(allTransactions, (t) => t.transaksi), 2082)
+finalOk &= check('Total pesanan akhir', sum(allTransactions, (t) => t.pesanan), 2445)
+finalOk &= check('Total klik akhir', sum(allTransactions, (t) => t.klik), 21397)
+finalOk &= check('Omzet Nov 2026 akhir', sum(allTransactions.filter((t) => t.bulan === '2026-11'), (t) => t.omzet), 72320341)
+finalOk &= check('Omzet Okt–Nov mingguan akhir', sum(allTransactions.filter((t) => t.tanggal >= '2026-10-01' && t.tanggal <= '2026-11-30'), (t) => t.omzet), 139794341)
+finalOk &= check('Omzet 30 Nov 2026 akhir', sum(allTransactions.filter((t) => t.tanggal === '2026-11-30'), (t) => t.omzet), 13965100)
 finalOk &= check('Total omzet Ekspor (28)', sum(transactionsEkspor, (t) => t.omzet), 222000000)
 finalOk &= check('Total transaksi Ekspor (28)', sum(transactionsEkspor, (t) => t.transaksi), 800)
 finalOk &= check('Total pesanan Ekspor (28)', sum(transactionsEkspor, (t) => t.pesanan), 950)
@@ -878,7 +909,8 @@ if (!finalOk) { console.error('\nVERIFIKASI AKHIR GAGAL.'); process.exit(1) }
 // ---------------------------------------------------------------------------
 // 5c. Repeat + Target per UMKM (angka CONTOH deterministik — bukan data
 //      TEI; user bisa mengubahnya di Sheet). Dihitung SETELAH 5b supaya
-//      memakai omzet/transaksi FINAL (basis + 2 transaksi tes).
+//      memakai omzet/transaksi FINAL (basis + 2 transaksi tes + 70
+//      tambahan 30 Nov).
 //      Repeat: total 346 (28,5% seperti mockup lama), dibagi proporsional
 //      transaksi final dengan jitter ±15% (stream repeatRng) — tiap UMKM
 //      ≈ 25–35% dari transaksinya, selalu <= transaksi.
@@ -1299,7 +1331,7 @@ screenshot awal (sama dengan fallback yang selama ini dipakai sample.ts).
 | Omzet Okt 2026 | Rp ${fmt(MONTHLY_OMZET[3])} | Rp ${fmt(MONTHLY_OMZET[3])} | ✅ |
 | Omzet Nov 2026 | Rp ${fmt(FINAL_NOV_OMZET)} | Rp ${fmt(FINAL_NOV_OMZET)} | ✅ |
 | Total omzet s.d. Nov 2026 | Rp ${fmt(FINAL_OMZET)} | Rp ${fmt(FINAL_OMZET)} | ✅ |
-| Omzet mingguan Okt–Nov 2026 (10 minggu) | Rp ${fmt(FINAL_WEEKLY_OKT_NOV)} | Rp 76.194.341 | ✅ |
+| Omzet mingguan Okt–Nov 2026 (10 minggu) | Rp ${fmt(FINAL_WEEKLY_OKT_NOV)} | Rp ${fmt(FINAL_WEEKLY_OKT_NOV)} | ✅ |
 ${FINAL_MITRA.map((m) => `| ${m.nama} (${m.umkm} UMKM) | Rp ${fmt(m.omzet)} (${(m.omzet / FINAL_OMZET * 100).toFixed(1).replace('.', ',')}%) | Rp ${fmt(m.omzet)} | ✅ |`).join('\n')}
 | Konversi (transaksi/klik) | ${(konversi * 100).toFixed(1).replace('.', ',')}% | 9,6% | ✅ |
 | Top 5 omzet | Rp ${fmt(FINAL_TOP5_OMZET)} | Rp ${fmt(FINAL_TOP5_OMZET)} | ✅ |

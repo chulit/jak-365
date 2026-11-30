@@ -7,7 +7,7 @@ Trade Expo Indonesia (TEI) 2026 dan 28 peserta Pendampingan Ekspor 2026;
 
 Dokumen ini menjelaskan cara membaca setiap angka di dashboard dan dari
 mana angka itu berasal. Semua angka di sini merujuk pada data yang sedang
-live saat dokumen ini ditulis (2026-11-26).
+live saat dokumen ini ditulis (2026-11-30).
 
 ## Daftar Isi
 
@@ -44,7 +44,7 @@ Sheet itu punya 9 tab. Masing-masing tab dan kegunaannya:
 | `Kanal` | 26 kanal pemasaran referensi (Instagram, Tokopedia, WhatsApp Business, dst.) | Kanal Aktif per UMKM |
 | `Katalog` | 525 produk dari penjelasan TEI tiap UMKM (497 Tayang, 26 Menunggu, 2 Tidak Disetujui) | Produktivitas Katalog |
 | `Penugasan` | 70 baris: 1 mitra utama per UMKM, periode 01 Okt–31 Des 2026 | Penugasan mitra ke UMKM |
-| `Transaksi` | 1.135 baris agregat bulanan per (UMKM, mitra): pesanan, transaksi, omzet, klik, jumlah inquiry | Hampir semua angka: KPI, tren, Top UMKM, skor |
+| `Transaksi` | 1.962 baris agregat bulanan per (UMKM, mitra): pesanan, transaksi, omzet, klik, jumlah inquiry | Hampir semua angka: KPI, tren, Top UMKM, skor |
 | `Klik_Link` | Klik link per mitra per bulan | Total Klik Link |
 | `Target` | Target per UMKM: omzet, transaksi, produk aktif, repeat, inquiry, kanal aktif | Semua skor (realisasi dibanding target) |
 | `Ringkasan` | Total periode SEBELUMNYA (5 bulan): omzet, transaksi, pesanan, klik | Angka % hijau/merah di kartu KPI (delta) |
@@ -58,16 +58,16 @@ Kanal Aktif, dan skor terbobot.
 
 | Angka | Nilai |
 |---|---|
-| Total Omzet (Jul–Nov) | Rp 556.023.341 |
-| Total Transaksi | 2.012 |
-| Total Pesanan | 2.375 |
-| Total Klik Link | 21.047 |
-| Total Inquiry | 3.592 (Okt–Nov: 1.244) |
+| Total Omzet (Jul–Nov) | Rp 568.023.341 |
+| Total Transaksi | 2.082 |
+| Total Pesanan | 2.445 |
+| Total Klik Link | 21.397 |
+| Total Inquiry | 3.662 (Okt–Nov: 1.314) |
 | Total Produk / Produk Aktif | 525 / 497 |
-| Repeat Order | 346 (17,2%) |
+| Repeat Order | 346 (16,6%) |
 
 Omzet per bulan: Jul Rp 227.961.925 · Agu Rp 119.416.960 ·
-Sep Rp 80.850.115 · Okt Rp 67.474.000 · Nov Rp 60.320.341.
+Sep Rp 80.850.115 · Okt Rp 67.474.000 · Nov Rp 72.320.341.
 
 ---
 
@@ -91,24 +91,25 @@ ulang semua angka di bawahnya.
 |---|---|---|
 | **UMKM Aktif** | UMKM yang punya transaksi sampai akhir periode terpilih | 70 |
 | **Total Produk** | Jumlah produk di Katalog (dari master UMKM, tidak ikut periode) | 525 |
-| **Total Klik Link** | Klik link sampai akhir periode terpilih | 21.047 |
-| **Total Pesanan** | Pesanan sampai akhir periode terpilih | 2.375 |
-| **Total Transaksi** | Transaksi sampai akhir periode terpilih | 2.012 |
-| **Total Omzet** | Omzet sampai akhir periode terpilih | Rp 556.023.341 |
+| **Total Klik Link** | Klik link sampai akhir periode terpilih | 21.397 |
+| **Total Pesanan** | Pesanan sampai akhir periode terpilih | 2.445 |
+| **Total Transaksi** | Transaksi sampai akhir periode terpilih | 2.082 |
+| **Total Omzet** | Omzet sampai akhir periode terpilih | Rp 568.023.341 |
 
 **Baca dengan hati-hati — angka KPI itu berjalan sejak Jul 2026.**
-"Total Omzet" di periode Okt–Nov menunjukkan Rp 556.023.341, yaitu
+"Total Omzet" di periode Okt–Nov menunjukkan Rp 568.023.341, yaitu
 total sejak Jul sampai akhir Nov. Omzet yang khusus terjadi di Okt–Nov
-saja adalah Rp 127.794.341 — angka itu ada di bagian Capaian Indikator
+saja adalah Rp 139.794.341 — angka itu ada di bagian Capaian Indikator
 ("Omzet (Periode Evaluasi)"). Prinsip yang sama berlaku untuk Klik,
 Pesanan, dan Transaksi. Titik terakhir grafik Tren selalu sama dengan
 Total Omzet.
 
 **Angka % kecil di bawah 4 kartu terakhir (delta)** membandingkan
 angka terpilih dengan periode sebelumnya (tab `Ringkasan`).
-Bawaan: Omzet +119% · Transaksi +111% · Pesanan +107% · Klik +97%.
+Bawaan: Omzet +124% · Transaksi +118% · Pesanan +113% · Klik +100%.
 Delta sebesar ini BUKAN pertumbuhan penjualan — total naik karena 28
-peserta Ekspor baru mendapat transaksi contoh (28 Nov 2026),
+peserta Ekspor baru mendapat transaksi contoh (28 Nov 2026) dan
+tambahan Rp 12.000.000 di 30 Nov 2026 untuk semua UMKM,
 sementara pembandingnya (tab `Ringkasan`) masih dari periode
 sebelumnya yang hanya berisi 42 TEI.
 Kalau filter Mitra/Kategori/Wilayah aktif, delta diskalakan secara
@@ -120,11 +121,15 @@ proporsional dengan pangsa filter itu.
 
 - **Mode Bulanan (bawaan):** garis nilai berjalan per bulan sejak Jul,
   tapi hanya bulan di dalam periode terpilih yang ditampilkan.
-  Mis. Okt–Nov → 2 titik: Okt Rp 495.703.000, Nov Rp 556.023.341.
+  Mis. Okt–Nov → 2 titik: Okt Rp 495.703.000, Nov Rp 568.023.341.
 - **Mode Mingguan** (tombol Bulanan/Mingguan): omzet per minggu di
   dalam periode terpilih. Okt–Nov = 10 minggu yang totalnya
-  Rp 127.794.341 (inilah omzet khusus jendela Okt–Nov).
+  Rp 139.794.341 (inilah omzet khusus jendela Okt–Nov).
 - Batang di grafik yang sama menunjukkan jumlah transaksi.
+- Minggu terakhir (30 Nov, 1 hari) mendapat tambahan Rp 12.000.000
+  yang dibagi ke semua UMKM (30 Nov 2026), supaya tingginya sejajar
+  minggu lain (~Rp 14 jt) — sebelumnya hanya Rp 1.965.100 dan grafik
+  terlihat anjlok.
 
 ## 5. Pangsa Mitra (donut)
 
@@ -132,12 +137,12 @@ Pembagian omzet antar 6 mitra (sampai akhir periode terpilih):
 
 | Mitra | Omzet | Pangsa |
 |---|---|---|
-| Tokopedia | Rp 158.373.107 | 28,5% |
-| Shopee | Rp 129.394.579 | 23,3% |
-| Mall Grand Indonesia | Rp 100.689.824 | 18,1% |
-| Centong Daily | Rp 60.609.121 | 10,9% |
-| Koperasi Kumindag | Rp 60.814.192 | 10,9% |
-| Hippindo | Rp 46.142.518 | 8,3% |
+| Tokopedia | Rp 161.772.526 | 28,5% |
+| Shopee | Rp 132.193.191 | 23,3% |
+| Mall Grand Indonesia | Rp 102.867.594 | 18,1% |
+| Centong Daily | Rp 61.920.006 | 10,9% |
+| Koperasi Kumindag | Rp 62.129.512 | 10,9% |
+| Hippindo | Rp 47.140.512 | 8,3% |
 
 ## 6. Capaian Indikator UMKM + Skor Kinerja
 
@@ -152,12 +157,12 @@ Delapan indikator (nilai agregat saat ini):
 |---|---|---|---|---|
 | Produktivitas Katalog (Produk Aktif) | 497 / 525 produk | 525 | 95 | 20% |
 | Kanal Aktif (Kanal Pemasaran) | 2,97 kanal/UMKM | 2,52 | 100 | 15% |
-| Inquiry (Permintaan Masuk) | 1.244 | 881 | 100 | 15% |
-| Transaksi (Periode Evaluasi) | 667 | 481 | 100 | 20% |
-| Omzet (Periode Evaluasi) | Rp 127.794.341 | Rp 91.800.982 | 100 | 20% |
-| Konversi (Klik → Transaksi) | 9,7% (667/6.910) | 13,0% | 74 | — |
-| Repeat Order | 115 | 140 | 82 | 10% |
-| Pertumbuhan Omzet | −25% (Nov vs Sep) | — | — | — |
+| Inquiry (Permintaan Masuk) | 1.314 | 934 | 100 | 15% |
+| Transaksi (Periode Evaluasi) | 737 | 532 | 100 | 20% |
+| Omzet (Periode Evaluasi) | Rp 139.794.341 | Rp 100.474.408 | 100 | 20% |
+| Konversi (Klik → Transaksi) | 10,2% (737/7.260) | 13,0% | 78 | — |
+| Repeat Order | 122 | 158 | 78 | 10% |
+| Pertumbuhan Omzet | −11% (Nov vs Sep) | — | — | — |
 
 **Dua hal yang tidak ikut filter periode:**
 
@@ -167,7 +172,7 @@ Delapan indikator (nilai agregat saat ini):
    (Pengecualian: Katalog memakai total master, dan Pertumbuhan
    memakai Sep sebagai T0.)
 2. **Pertumbuhan = (Nov − Sep) / Sep × 100%.** Sep adalah baseline
-   (T0) dari data: (60.320.341 − 80.850.115) / 80.850.115 = **−25%**.
+   (T0) dari data: (72.320.341 − 80.850.115) / 80.850.115 = **−11%**.
    Angka negatif ini jujur — omzet Nov memang lebih kecil dari Sep.
 
 **Skor Kinerja** adalah rata-rata terbobot keenam indikator berbobot
@@ -188,11 +193,11 @@ Lima UMKM dengan omzet tertinggi (sampai akhir periode terpilih):
 
 | # | UMKM | Omzet |
 |---|---|---|
-| 1 | PT Antara Vita Global | Rp 13.943.377 |
-| 2 | Benita & Co \| PT Benita Karya Kreasi | Rp 13.157.896 |
-| 3 | Introvert Identity | Rp 13.099.851 |
-| 4 | Chipsychips | Rp 12.913.504 |
-| 5 | Innerst | Rp 12.060.080 |
+| 1 | PT Antara Vita Global | Rp 14.244.951 |
+| 2 | Benita & Co \| PT Benita Karya Kreasi | Rp 13.442.482 |
+| 3 | Introvert Identity | Rp 13.383.181 |
+| 4 | Chipsychips | Rp 13.188.478 |
+| 5 | Innerst | Rp 12.320.921 |
 
 Tombol **"Lihat Semua"** menampilkan ke-70 UMKM — semuanya kini
 punya transaksi (42 TEI + 28 Ekspor dengan transaksi contoh sejak
@@ -216,7 +221,7 @@ UMKM itu:
 
 1. **Tidak semua angka adalah hasil ukur lapangan.**
    `jumlah_produk` / `produk_aktif` (525/497), `repeat_transaksi`
-   (346), `jumlah_inquiry` (3.592), dan semua target adalah **angka
+   (346), `jumlah_inquiry` (3.662), dan semua target adalah **angka
    contoh deterministik** — dibuat dengan rumus yang bisa diulang dari
    generator data, bukan dicatat dari lapangan. Yang murni dari
    pencatatan adalah omzet, transaksi, pesanan, dan klik per UMKM
@@ -249,23 +254,23 @@ Dashboard ini sengaja punya angka yang saling mengunci — satu angka
 bisa dicek dari angka lain di layar yang sama, tanpa membuka Sheet
 atau menjalankan apa pun.
 
-1. **KPI vs grafik Tren.** Total Omzet 556.023.341 harus sama persis
-   dengan titik terakhir grafik (Nov). Begitu juga Transaksi 2.012,
-   Pesanan 2.375, Klik 21.047. Kalau ada yang beda, ada yang salah
+1. **KPI vs grafik Tren.** Total Omzet 568.023.341 harus sama persis
+   dengan titik terakhir grafik (Nov). Begitu juga Transaksi 2.082,
+   Pesanan 2.445, Klik 21.397. Kalau ada yang beda, ada yang salah
    hitung.
-2. **Donut mitra.** Jumlahkan keenam mitra — harus 556.023.341.
-   Persennya juga bisa dicek: Tokopedia 158.373.107 / 556.023.341
+2. **Donut mitra.** Jumlahkan keenam mitra — harus 568.023.341.
+   Persennya juga bisa dicek: Tokopedia 161.772.526 / 568.023.341
    = 28,5%.
 3. **Skor Kinerja 97.** Hitung dari keenam skor di bawahnya:
-   95×20% + 100×15% + 100×15% + 100×20% + 100×20% + 82×10% = 97.
+   95×20% + 100×15% + 100×15% + 100×20% + 100×20% + 78×10% = 97.
    Kalau satu skor berubah, totalnya harus ikut berubah.
-4. **Konversi.** 2.012 / 21.047 = 9,6% (angka ini ada di indikator),
-   skornya 74 = 9,6 / 13,0 × 100.
+4. **Konversi.** 737 / 7.260 = 10,2% (Okt–Nov, angka ini ada di
+   indikator), skornya 78 = 10,2 / 13,0 × 100.
 5. **Dialog UMKM.** Buka Chipsychips — tiap baris skor menampilkan
    realisasi dan targetnya, jadi tinggal hitung pakai kalkulator:
    realisasi / target × 100, maksimal 100. Skor Kinerja di dialog
    adalah rata-rata terbobot keenam baris tersebut.
-6. **Mode Mingguan.** Jumlahkan 10 batang minggu — harus 127.794.341,
+6. **Mode Mingguan.** Jumlahkan 10 batang minggu — harus 139.794.341,
    sama dengan "Omzet (Periode Evaluasi)" di bagian indikator.
 7. **Filter.** Ganti periode ke Agu–Sep, Omzet harus jadi
    428.229.000. Pilih Mitra Tokopedia, harus 121.303.646. Kalau
@@ -278,4 +283,4 @@ Ringkasan). Dua itu tetap harus dilihat di Sheet.
 
 ---
 
-*Terakhir diperbarui: 2026-11-25. Dashboard: https://chulit.github.io/jak-365/*
+*Terakhir diperbarui: 2026-11-30. Dashboard: https://chulit.github.io/jak-365/*

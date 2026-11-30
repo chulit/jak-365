@@ -215,7 +215,7 @@ const evalTx = tx.filter(inEval)
 
 // A. Jumlah baris per tab
 section('A. Jumlah baris per tab')
-check('Transaksi (data)', tabs.Transaksi.length - 1, 1892)
+check('Transaksi (data)', tabs.Transaksi.length - 1, 1962)
 check('UMKM (data)', tabs.UMKM.length - 1, 70)
 check('UMKM program TEI 2026', data.umkm.filter((u) => u.program.includes('TEI 2026')).length, 42)
 check('UMKM program Pendampingan Ekspor 2026', data.umkm.filter((u) => u.program.includes('Pendampingan Ekspor 2026')).length, 40)
@@ -237,22 +237,22 @@ const indTotal = {
   inquiry: sum(tx.map((t) => t.inquiry)),
 }
 check('Total Omzet (aplikasi)', app.totals.omzet, indTotal.omzet)
-check('Total Omzet = 556.023.341', indTotal.omzet, 556023341)
+check('Total Omzet = 568.023.341', indTotal.omzet, 568023341)
 check('Total Transaksi (aplikasi)', app.totals.transaksi, indTotal.transaksi)
-check('Total Transaksi = 2.012', indTotal.transaksi, 2012)
+check('Total Transaksi = 2.082', indTotal.transaksi, 2082)
 check('Total Pesanan (aplikasi)', app.totals.pesanan, indTotal.pesanan)
-check('Total Pesanan = 2.375', indTotal.pesanan, 2375)
+check('Total Pesanan = 2.445', indTotal.pesanan, 2445)
 check('Total Klik (aplikasi)', app.totals.klik, indTotal.klik)
-check('Total Klik = 21.047', indTotal.klik, 21047)
-check('Total Inquiry', indTotal.inquiry, 3592)
+check('Total Klik = 21.397', indTotal.klik, 21397)
+check('Total Inquiry', indTotal.inquiry, 3662)
 check('Klik_Link total = kolom klik Transaksi', sum(rowsToObjects(tabs.Klik_Link).map((r) => num(r.klik))), indTotal.klik)
 
 // C. Omzet per bulan
 section('C. Omzet per bulan')
-for (const [bulan, harapan] of [['2026-07', 227961925], ['2026-08', 119416960], ['2026-09', 80850115], ['2026-10', 67474000], ['2026-11', 60320341]]) {
+for (const [bulan, harapan] of [['2026-07', 227961925], ['2026-08', 119416960], ['2026-09', 80850115], ['2026-10', 67474000], ['2026-11', 72320341]]) {
   check(`Omzet ${bulan}`, sum(tx.filter((t) => t.bulan === bulan).map((t) => t.omzet)), harapan)
 }
-check('Tren Okt–Nov (kumulatif)', app.trendPoints.map((p) => p.value).join(', '), '495703000, 556023341')
+check('Tren Okt–Nov (kumulatif)', app.trendPoints.map((p) => p.value).join(', '), '495703000, 568023341')
 
 // D. Jendela evaluasi Okt–Nov
 section('D. Realisasi Okt–Nov (aplikasi vs hitung ulang)')
@@ -260,19 +260,24 @@ const indEval = {
   omzet: sum(evalTx.map((t) => t.omzet)), transaksi: sum(evalTx.map((t) => t.transaksi)),
   inquiry: sum(evalTx.map((t) => t.inquiry)), klik: sum(evalTx.map((t) => t.klik)),
 }
-check('Omzet Okt–Nov', indEval.omzet, 127794341)
-check('Transaksi Okt–Nov', indEval.transaksi, 667)
-check('Inquiry Okt–Nov', indEval.inquiry, 1244)
-check('Klik Okt–Nov', indEval.klik, 6910)
+check('Omzet Okt–Nov', indEval.omzet, 139794341)
+check('Transaksi Okt–Nov', indEval.transaksi, 737)
+check('Inquiry Okt–Nov', indEval.inquiry, 1314)
+check('Klik Okt–Nov', indEval.klik, 7260)
 const kanalPerUmkm = {}
 evalTx.forEach((t) => { (kanalPerUmkm[t.idUmkm] ??= new Set()).add(t.idKanal) })
 const kanalMean = Object.values(kanalPerUmkm).reduce((a, s) => a + s.size, 0) / Object.keys(kanalPerUmkm).length
 check('Kanal aktif mean/UMKM', kanalMean, 2.97, 0.01)
 const repMaster = sum(data.umkm.map((u) => u.repeatTransaksi ?? 0))
 const trxMaster = sum(data.umkm.map((u) => u.transaksi))
-const repeatEval = Math.round(repMaster * (indEval.transaksi / trxMaster))
-check('Repeat Okt–Nov (diskalakan)', repeatEval, 115)
-check('Konversi Okt–Nov', indEval.transaksi / indEval.klik * 100, 9.66, 0.05)
+// Aplikasi menilai skor repeat dari nilai repeat yang BELUM dibulatkan
+// (122,48 → skor 78); nilai yang dibulatkan (122) akan memberi skor 77.
+// Jadi skor dihitung dari repeatFloat, sementara tampilan memakai
+// repeatEval yang dibulatkan.
+const repeatFloat = repMaster * (indEval.transaksi / trxMaster)
+const repeatEval = Math.round(repeatFloat)
+check('Repeat Okt–Nov (diskalakan)', repeatEval, 122)
+check('Konversi Okt–Nov', indEval.transaksi / indEval.klik * 100, 10.15, 0.05)
 
 // E. Skor komponen + Skor Kinerja
 section('E. Skor indikator (aplikasi vs rumus)')
@@ -283,11 +288,11 @@ const indSkor = {
   inquiry: skor(indEval.inquiry, sum(data.targets.map((t) => t.targetInquiry))),
   transaksi: skor(indEval.transaksi, sum(data.targets.map((t) => t.targetTransaksi))),
   omzet: skor(indEval.omzet, sum(data.targets.map((t) => t.targetOmzet))),
-  repeat: skor(repeatEval, sum(data.targets.map((t) => t.targetRepeat))),
+  repeat: skor(repeatFloat, sum(data.targets.map((t) => t.targetRepeat))),
   konversi: skor(indEval.transaksi / indEval.klik * 100, sum(data.targets.map((t) => t.targetKonversi)) / data.targets.length),
 }
 const appSkor = Object.fromEntries(app.indikator.map((i) => [i.id, i.skor]))
-for (const [id, harapan] of [['katalog', 95], ['kanal', 100], ['inquiry', 100], ['transaksi', 100], ['omzet', 100], ['repeat', 82], ['konversi', 74]]) {
+for (const [id, harapan] of [['katalog', 95], ['kanal', 100], ['inquiry', 100], ['transaksi', 100], ['omzet', 100], ['repeat', 78], ['konversi', 78]]) {
   check(`Skor ${id} (aplikasi)`, appSkor[id], indSkor[id])
   check(`Skor ${id} = ${harapan}`, indSkor[id], harapan)
 }
@@ -296,8 +301,8 @@ const indTerbobot = Math.round(Object.entries(bobot).reduce((a, [k, w]) => a + w
 check('Skor Kinerja terbobot (aplikasi)', app.skorKinerja.skor, indTerbobot)
 check('Skor Kinerja = 97 Sangat Baik', indTerbobot, 97)
 check('Status Skor Kinerja', app.skorKinerja.status, 'Sangat Baik')
-const pertumbuhan = (60320341 - 80850115) / 80850115 * 100
-check('Pertumbuhan (Nov vs Sep)', pertumbuhan, -25.4, 0.1)
+const pertumbuhan = (72320341 - 80850115) / 80850115 * 100
+check('Pertumbuhan (Nov vs Sep)', pertumbuhan, -10.55, 0.1)
 check('Pertumbuhan di indikator (aplikasi)', app.indikator.find((i) => i.id === 'pertumbuhan').delta * 100, pertumbuhan, 0.5)
 
 // F. Delta KPI vs Ringkasan
@@ -307,7 +312,7 @@ check('Ringkasan transaksi', data.previous.transaksi, 953)
 check('Ringkasan pesanan', data.previous.pesanan, 1148)
 check('Ringkasan klik', data.previous.klik, 10703)
 const deltaVs = (current, totalAll, prevTotal) => current / (prevTotal * (current / totalAll)) - 1
-for (const [id, harapan] of [['omzet', 1.19], ['transaksi', 1.11], ['pesanan', 1.07], ['klik', 0.97]]) {
+for (const [id, harapan] of [['omzet', 1.24], ['transaksi', 1.18], ['pesanan', 1.13], ['klik', 1.00]]) {
   const kpi = app.kpis.find((k) => k.id === id)
   check(`Delta ${id} (aplikasi)`, kpi.delta, deltaVs(indTotal[id], indTotal[id], data.previous[id]), 0.002)
   check(`Delta ${id} ≈ ${Math.round(harapan * 100)}%`, kpi.delta, harapan, 0.01)
@@ -315,12 +320,12 @@ for (const [id, harapan] of [['omzet', 1.19], ['transaksi', 1.11], ['pesanan', 1
 
 // G. Top 5 + Mitra
 section('G. Top 5 UMKM + pangsa Mitra')
-const top5 = [['PT Antara Vita Global', 13943377], ['Benita & Co | PT Benita Karya Kreasi', 13157896], ['Introvert Identity', 13099851], ['Chipsychips', 12913504], ['Innerst', 12060080]]
+const top5 = [['PT Antara Vita Global', 14244951], ['Benita & Co | PT Benita Karya Kreasi', 13442482], ['Introvert Identity', 13383181], ['Chipsychips', 13188478], ['Innerst', 12320921]]
 top5.forEach(([nama, omzet], i) => {
   check(`Top ${i + 1} nama`, app.topUmkm[i].nama, nama)
   check(`Top ${i + 1} omzet`, app.topUmkm[i].omzet, omzet)
 })
-for (const [nama, omzet] of [['Tokopedia', 158373107], ['Shopee', 129394579], ['Mall Grand Indonesia', 100689824], ['Centong Daily', 60609121], ['Koperasi Kumindag', 60814192], ['Hippindo', 46142518]]) {
+for (const [nama, omzet] of [['Tokopedia', 161772526], ['Shopee', 132193191], ['Mall Grand Indonesia', 102867594], ['Centong Daily', 61920006], ['Koperasi Kumindag', 62129512], ['Hippindo', 47140512]]) {
   check(`Mitra ${nama}`, app.mitra.find((m) => m.nama === nama)?.omzet, omzet)
 }
 
@@ -354,7 +359,11 @@ check('Dialog Skor Kinerja', detail.skorKinerja.skor, chipTerbobot)
 section('I. Mode Mingguan + integritas ID')
 const weekly = compute.computeWeeklyPoints(data, FILTERS)
 check('Jumlah minggu Okt–Nov', weekly.length, 10)
-check('Jumlah omzet mingguan = 127.794.341', sum(weekly.map((w) => w.omzet)), 127794341)
+check('Jumlah omzet mingguan = 139.794.341', sum(weekly.map((w) => w.omzet)), 139794341)
+// Minggu terakhir (30 Nov, 1 hari) setelah tambahan Rp 12 jt ke semua
+// UMKM: harus sejajar minggu normal (~Rp 14 jt), bukan anjlok ke
+// Rp 1,97 jt seperti sebelum tambahan.
+check('Minggu terakhir (30 Nov) = 13.965.100', weekly[9].omzet, 13965100)
 const umkmIds = new Set(data.umkm.map((u) => u.idUmkm))
 const mitraIds = new Set(data.mitra.map((m) => m.idMitra))
 const kanalIds = new Set(data.kanal.map((k) => k.idKanal))
@@ -375,8 +384,8 @@ check('Top 5 tetap dari yang bertransaksi', app.topUmkm.slice(0, 5).every((r) =>
 const miumosa = compute.computeUmkmDetail(data, FILTERS, 'Miumosa')
 check('Dialog Miumosa tidak null', miumosa !== null, true)
 check('Dialog Miumosa hasTransaksi true', miumosa?.hasTransaksi, true)
-check('Dialog Miumosa omzet 1.431.566', miumosa?.omzet, 1431566)
-check('Dialog Miumosa transaksi 8', miumosa?.transaksi, 8)
+check('Dialog Miumosa omzet 1.567.410', miumosa?.omzet, 1567410)
+check('Dialog Miumosa transaksi 9', miumosa?.transaksi, 9)
 check('Dialog Miumosa program', miumosa?.program, 'Pendampingan Ekspor 2026')
 check('Dialog Miumosa perusahaan', miumosa?.namaPerusahaan, 'PT. Miumosa Artha Mandiri')
 check('Dialog Miumosa peringkat 44–70', miumosa !== null && miumosa.rank >= 44 && miumosa.rank <= 70, true)

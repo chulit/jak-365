@@ -27,7 +27,7 @@ ke tab yang sesuai (File → Impor).
 
 ## Struktur tab
 
-### Transaksi — 1892 baris (tiap agregat 1 UMKM × 1 bulan dipecah per minggu ISO; 42 TEI + 28 Ekspor + 2 baris transaksi tes)
+### Transaksi — 1962 baris (tiap agregat 1 UMKM × 1 bulan dipecah per minggu ISO; 42 TEI + 28 Ekspor + 2 baris transaksi tes)
 | Kolom | Isi |
 |---|---|
 | tanggal | Tanggal awal segmen minggu dalam bulan itu (tanggal 1 bila minggu terpotong awal bulan, Senin untuk segmen penuh), mis. 2026-07-01, 2026-07-06 |
@@ -114,48 +114,48 @@ screenshot awal (sama dengan fallback yang selama ini dipakai sample.ts).
 
 | Ukuran | Hasil | Target | Status |
 |---|---|---|---|
-| Total omzet | Rp 556.023.341 | Rp 556.023.341 | ✅ |
-| Total transaksi | 2.012 | 2.012 | ✅ |
-| Total pesanan | 2.375 | 2.375 | ✅ |
-| Total klik | 21.047 | 21.047 | ✅ |
+| Total omzet | Rp 568.023.341 | Rp 568.023.341 | ✅ |
+| Total transaksi | 2.082 | 2.082 | ✅ |
+| Total pesanan | 2.445 | 2.445 | ✅ |
+| Total klik | 21.397 | 21.397 | ✅ |
 | UMKM aktif | 42 | 42 | ✅ |
 | Total produk (acak deterministik) | 525 | 525 | ✅ |
 | Produk aktif (acak deterministik) | 497 (94,7%) | 497 | ✅ |
-| Repeat order (acak deterministik) | 346 (17,2%) | 346 | ✅ |
-| Total inquiry (CONTOH deterministik) | 3.592 | 3.592 | ✅ |
-| Inquiry Okt–Nov 2026 | 1.244 | 1.244 | ✅ |
+| Repeat order (acak deterministik) | 346 (16,6%) | 346 | ✅ |
+| Total inquiry (CONTOH deterministik) | 3.662 | 3.662 | ✅ |
+| Inquiry Okt–Nov 2026 | 1.314 | 1.314 | ✅ |
 | Rata-rata kanal aktif per UMKM (Okt–Nov) | 2,97 kanal | 2,97 kanal | ✅ |
 | Katalog: produk | 525 | 525 | ✅ |
 | Katalog: Tayang | 497 | 497 | ✅ |
 | Penugasan | 70 | 42 | ✅ |
-| Σ target omzet | Rp 91.800.982 | Rp 91.800.982 | ✅ |
-| Σ target transaksi | 481 | 481 | ✅ |
+| Σ target omzet | Rp 100.474.408 | Rp 100.474.408 | ✅ |
+| Σ target transaksi | 532 | 532 | ✅ |
 | Σ target produk aktif | 525 | 525 | ✅ |
-| Σ target repeat | 140 | 140 | ✅ |
-| Σ target inquiry | 881 | 881 | ✅ |
+| Σ target repeat | 158 | 158 | ✅ |
+| Σ target inquiry | 934 | 934 | ✅ |
 | Σ target kanal aktif | 106 | 106 | ✅ |
 | Rata-rata target konversi | 13,0% | 13,0% | ✅ |
 | Omzet Jul 2026 | Rp 136.761.925 | Rp 136.761.925 | ✅ |
 | Omzet Agu 2026 | Rp 71.616.960 | Rp 71.616.960 | ✅ |
 | Omzet Sep 2026 | Rp 48.450.115 | Rp 48.450.115 | ✅ |
 | Omzet Okt 2026 | Rp 40.474.000 | Rp 40.474.000 | ✅ |
-| Omzet Nov 2026 | Rp 60.320.341 | Rp 60.320.341 | ✅ |
-| Total omzet s.d. Nov 2026 | Rp 556.023.341 | Rp 556.023.341 | ✅ |
-| Omzet mingguan Okt–Nov 2026 (10 minggu) | Rp 127.794.341 | Rp 76.194.341 | ✅ |
-| Tokopedia (9 UMKM) | Rp 158.373.107 (28,5%) | Rp 158.373.107 | ✅ |
-| Shopee (9 UMKM) | Rp 129.394.579 (23,3%) | Rp 129.394.579 | ✅ |
-| Mall Grand Indonesia (9 UMKM) | Rp 100.689.824 (18,1%) | Rp 100.689.824 | ✅ |
-| Centong Daily (5 UMKM) | Rp 60.609.121 (10,9%) | Rp 60.609.121 | ✅ |
-| Koperasi Kumindag (5 UMKM) | Rp 60.814.192 (10,9%) | Rp 60.814.192 | ✅ |
-| Hippindo (5 UMKM) | Rp 46.142.518 (8,3%) | Rp 46.142.518 | ✅ |
+| Omzet Nov 2026 | Rp 72.320.341 | Rp 72.320.341 | ✅ |
+| Total omzet s.d. Nov 2026 | Rp 568.023.341 | Rp 568.023.341 | ✅ |
+| Omzet mingguan Okt–Nov 2026 (10 minggu) | Rp 139.794.341 | Rp 139.794.341 | ✅ |
+| Tokopedia (9 UMKM) | Rp 161.772.526 (28,5%) | Rp 161.772.526 | ✅ |
+| Shopee (9 UMKM) | Rp 132.193.191 (23,3%) | Rp 132.193.191 | ✅ |
+| Mall Grand Indonesia (9 UMKM) | Rp 102.867.594 (18,1%) | Rp 102.867.594 | ✅ |
+| Centong Daily (5 UMKM) | Rp 61.920.006 (10,9%) | Rp 61.920.006 | ✅ |
+| Koperasi Kumindag (5 UMKM) | Rp 62.129.512 (10,9%) | Rp 62.129.512 | ✅ |
+| Hippindo (5 UMKM) | Rp 47.140.512 (8,3%) | Rp 47.140.512 | ✅ |
 | Konversi (transaksi/klik) | 9,6% | 9,6% | ✅ |
-| Top 5 omzet | Rp 65.153.499 | Rp 65.153.499 | ✅ |
+| Top 5 omzet | Rp 66.558.346 | Rp 66.558.346 | ✅ |
 
 Top 5 UMKM baru (peserta TEI, menurut omzet Jul–Nov):
-1. PT Antara Vita Global — Rp 13.943.377 (27 transaksi)
-2. Benita & Co | PT Benita Karya Kreasi — Rp 13.157.896 (32 transaksi)
-3. Introvert Identity — Rp 13.099.851 (18 transaksi)
-4. Chipsychips — Rp 12.913.504 (35 transaksi)
-5. TEPA SELIRA — Rp 12.038.871 (20 transaksi)
+1. PT Antara Vita Global — Rp 14.244.951 (28 transaksi)
+2. Benita & Co | PT Benita Karya Kreasi — Rp 13.442.482 (33 transaksi)
+3. Introvert Identity — Rp 13.383.181 (19 transaksi)
+4. Chipsychips — Rp 13.188.478 (36 transaksi)
+5. TEPA SELIRA — Rp 12.299.254 (21 transaksi)
 
 Regenerasi: `node scripts/generate-sheet-data.mjs` dari root proyek.
