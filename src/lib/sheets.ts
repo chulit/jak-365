@@ -1,6 +1,5 @@
-import { sampleData } from '../data/sample'
 import type {
-  DashboardData, KanalRef, MitraMaster, Penugasan, PreviousTotals, ProdukKatalog,
+  DashboardData, KanalRef, MitraMaster, Penugasan, ProdukKatalog,
   Transaction, UmkmMaster, UmkmTarget,
 } from './types'
 
@@ -12,7 +11,6 @@ export const SHEET_TABS = {
   katalog: 'Katalog',
   penugasan: 'Penugasan',
   klikLink: 'Klik_Link',
-  ringkasan: 'Ringkasan',
   target: 'Target',
 } as const
 
@@ -60,13 +58,6 @@ const num = (v: string | undefined): number => {
   return Number.isFinite(n) ? n : 0
 }
 
-/** Seperti num(), tapi sel kosong = null (data tidak tersedia, bukan 0). */
-const numOrNull = (v: string | undefined): number | null => {
-  if ((v ?? '').trim() === '') return null
-  const n = Number((v ?? '').replace(/[.\s]/g, '').replace(',', '.'))
-  return Number.isFinite(n) ? n : null
-}
-
 /**
  * Normalisasi kolom bulan ke "YYYY-MM". Google Sheets kadang menafsirkan
  * "2026-07" sebagai tanggal dan menampilkannya sebagai "2026-7" (tanpa
@@ -105,11 +96,13 @@ function rowsToObjects(rows: string[][]): Record<string, string>[] {
  * Muat data dari Google Sheet via endpoint gviz CSV (tanpa API key).
  * Syarat: Sheet dibagikan "Siapa saja yang memiliki link dapat melihat"
  * dan punya tab Transaksi + UMKM (lihat sheets-template/README.md).
- * Tab Klik_Link dipakai sebagai cek silang; tab Ringkasan berisi total
- * periode sebelumnya untuk delta KPI; tab Target berisi target individual
+ * Tab Klik_Link dipakai sebagai cek silang; tab Target berisi target individual
  * per UMKM untuk Skor Indikator; tab Mitra/Kanal/Katalog/Penugasan
  * adalah master referensi struktur relasional (ID unik) — bila tidak
  * ada, dashboard tetap jalan dari Transaksi + UMKM.
+ * Delta KPI dihitung dari jendela sebelumnya di Transaksi (bukan dari
+ * tab Ringkasan — tab itu dihapus 2026-12-02); jumlah produk dihitung
+ * dari tab Katalog dan repeat dari kolom repeat_transaksi di Transaksi.
  * Lempar Error bila Sheet tidak terbaca — pemanggil menampilkan pesan
  * dan tetap memakai data contoh.
  */
@@ -139,16 +132,13 @@ export async function loadFromGoogleSheet(sheetId: string): Promise<DashboardDat
       omzet: num(r.omzet),
       klik: num(r.klik),
       inquiry: num(r.jumlah_inquiry),
+      repeat: num(r.repeat_transaksi),
     }))
   if (transactions.length === 0) throw new Error('Tab "Transaksi" kosong atau format kolomnya tidak dikenali.')
 
   const umkm: UmkmMaster[] = rowsToObjects(umkmRows)
     .filter((r) => r.nama_umkm)
     .map((r) => {
-      const transaksi = num(r.transaksi)
-      // Bila tab UMKM tidak membawa total transaksi, hitung dari Transaksi.
-      // (Kolom pesanan/omzet dihapus dari master 2026-11-24 — redundan;
-      //  semua angka pesanan/omzet dihitung dari tab Transaksi.)
       const fromTx = transactions.filter((t) => t.namaUmkm === r.nama_umkm)
       return {
         idUmkm: r.id_umkm || '',
@@ -159,13 +149,9 @@ export async function loadFromGoogleSheet(sheetId: string): Promise<DashboardDat
         wilayah: r.wilayah || '—',
         // Tab UMKM baru tidak punya kolom mitra — mitra utama diturunkan
         // dari transaksi (baris pertama = mitra yang muncul di transaksi).
+        // (Jumlah produk dihitung dari tab Katalog; total transaksi dan
+        //  repeat dihitung dari tab Transaksi — bukan dari master.)
         mitra: r.mitra_pemasaran || fromTx[0]?.mitra || '—',
-        // Kolom produk/repeat kosong di master TEI → null (bukan 0):
-        // dashboard menampilkan "—" untuk indikator terkait.
-        jumlahProduk: numOrNull(r.jumlah_produk),
-        produkAktif: numOrNull(r.produk_aktif),
-        transaksi: transaksi || fromTx.reduce((a, t) => a + t.transaksi, 0),
-        repeatTransaksi: numOrNull(r.repeat_transaksi),
         namaPemilik: r.nama_pemilik || '—',
         izinUsaha: r.izin_usaha || '—',
         instagramWebsite: r.instagram_website || '',
@@ -253,23 +239,7 @@ export async function loadFromGoogleSheet(sheetId: string): Promise<DashboardDat
     // Tab Klik_Link opsional — abaikan bila tidak ada.
   }
 
-  // Ringkasan (opsional): total periode sebelumnya.
-  let previous: PreviousTotals = sampleData.previous
-  try {
-    const ringkasan = rowsToObjects(await fetchTabCsv(id, SHEET_TABS.ringkasan))
-    const get = (metrik: string): number => {
-      const row = ringkasan.find((r) => r.metrik?.toLowerCase() === metrik)
-      return row ? num(row.nilai) : 0
-    }
-    const parsed: PreviousTotals = {
-      omzet: get('omzet'), transaksi: get('transaksi'), pesanan: get('pesanan'), klik: get('klik'),
-    }
-    if (parsed.omzet > 0) previous = parsed
-  } catch {
-    // Tanpa Ringkasan, pakai default dari data contoh.
-  }
-
-  // Target (opsional, load independen seperti Ringkasan): target
+  // Target (opsional, load independen): target
   // individual per UMKM untuk Skor Indikator. ATURAN NO-FALLBACK
   // (perintah user 2026-11-18, berlaku juga untuk tab Target):
   // bila tab belum ada / gagal dibaca / kosong, targets = [] dan
@@ -302,5 +272,5 @@ export async function loadFromGoogleSheet(sheetId: string): Promise<DashboardDat
     targetsError = err instanceof Error ? err.message : 'Tab "Target" tidak bisa dibaca.'
   }
 
-  return { transactions, umkm, previous, targets, targetsError, mitra, kanal, katalog, penugasan }
+  return { transactions, umkm, targets, targetsError, mitra, kanal, katalog, penugasan }
 }

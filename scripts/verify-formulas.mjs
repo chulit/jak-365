@@ -90,11 +90,6 @@ const num = (v) => {
   const n = Number((v ?? '').replace(/[.\s]/g, '').replace(',', '.'))
   return Number.isFinite(n) ? n : 0
 }
-const numOrNull = (v) => {
-  if ((v ?? '').trim() === '') return null
-  const n = Number((v ?? '').replace(/[.\s]/g, '').replace(',', '.'))
-  return Number.isFinite(n) ? n : null
-}
 const normalizeMonth = (v) => {
   const m = (v ?? '').trim().match(/^(\d{4})-(\d{1,2})$/)
   return m ? `${m[1]}-${m[2].padStart(2, '0')}` : (v ?? '').trim()
@@ -121,6 +116,7 @@ function buildData(tabs) {
       omzet: num(r.omzet),
       klik: num(r.klik),
       inquiry: num(r.jumlah_inquiry),
+      repeat: num(r.repeat_transaksi),
     }))
   const umkm = rowsToObjects(tabs.UMKM)
     .filter((r) => r.nama_umkm)
@@ -134,10 +130,6 @@ function buildData(tabs) {
         kategori: r.kategori || 'Lainnya',
         wilayah: r.wilayah || '—',
         mitra: r.mitra_pemasaran || fromTx[0]?.mitra || '—',
-        jumlahProduk: numOrNull(r.jumlah_produk),
-        produkAktif: numOrNull(r.produk_aktif),
-        transaksi: num(r.transaksi) || fromTx.reduce((a, t) => a + t.transaksi, 0),
-        repeatTransaksi: numOrNull(r.repeat_transaksi),
         namaPemilik: r.nama_pemilik || '—',
         izinUsaha: r.izin_usaha || '—',
         instagramWebsite: r.instagram_website || '',
@@ -169,12 +161,6 @@ function buildData(tabs) {
     if (!t.idMitra) t.idMitra = mitraByName.get(t.mitra)?.idMitra ?? ''
     if (!t.idKanal) t.idKanal = kanalByName.get(t.kanal)?.idKanal ?? ''
   })
-  const ringkasan = rowsToObjects(tabs.Ringkasan)
-  const getPrev = (metrik) => {
-    const row = ringkasan.find((r) => r.metrik?.toLowerCase() === metrik)
-    return row ? num(row.nilai) : 0
-  }
-  const previous = { omzet: getPrev('omzet'), transaksi: getPrev('transaksi'), pesanan: getPrev('pesanan'), klik: getPrev('klik') }
   const targets = rowsToObjects(tabs.Target)
     .filter((r) => r.nama_umkm)
     .map((r) => ({
@@ -185,7 +171,7 @@ function buildData(tabs) {
       targetKanalAktif: num(r.target_kanal_aktif),
     }))
     .filter((t) => t.targetOmzet > 0 || t.targetTransaksi > 0 || t.targetRepeat > 0)
-  return { transactions, umkm, previous, targets, targetsError: targets.length ? null : 'Target kosong', mitra, kanal, katalog, penugasan }
+  return { transactions, umkm, targets, targetsError: targets.length ? null : 'Target kosong', mitra, kanal, katalog, penugasan }
 }
 
 // --- 4. Pemeriksaan ----------------------------------------------------------
@@ -203,7 +189,7 @@ function check(nama, aktual, harapan, toleransi = 0) {
 function section(nama) { console.log(`\n== ${nama} ==`) }
 
 const tabs = {}
-for (const tab of ['Transaksi', 'UMKM', 'Mitra', 'Kanal', 'Katalog', 'Penugasan', 'Klik_Link', 'Target', 'Ringkasan']) {
+for (const tab of ['Transaksi', 'UMKM', 'Mitra', 'Kanal', 'Katalog', 'Penugasan', 'Klik_Link', 'Target']) {
   tabs[tab] = await fetchTab(tab)
 }
 const data = buildData(tabs)
@@ -220,14 +206,26 @@ check('UMKM (data)', tabs.UMKM.length - 1, 70)
 check('UMKM program TEI 2026', data.umkm.filter((u) => u.program.includes('TEI 2026')).length, 42)
 check('UMKM program Pendampingan Ekspor 2026', data.umkm.filter((u) => u.program.includes('Pendampingan Ekspor 2026')).length, 40)
 check('UMKM ikut kedua program', data.umkm.filter((u) => u.program.includes(';')).length, 12)
-check('UMKM Ekspor tanpa transaksi', data.umkm.filter((u) => u.program === 'Pendampingan Ekspor 2026' && u.transaksi === 0).length, 0)
+const txNames = new Set(tx.map((t) => t.namaUmkm))
+check('UMKM Ekspor tanpa transaksi', data.umkm.filter((u) => u.program === 'Pendampingan Ekspor 2026' && !txNames.has(u.namaUmkm)).length, 0)
 check('Mitra (data)', tabs.Mitra.length - 1, 6)
 check('Kanal (data)', tabs.Kanal.length - 1, 26)
 check('Katalog (data)', tabs.Katalog.length - 1, 525)
 check('Penugasan (data)', tabs.Penugasan.length - 1, 70)
 check('Klik_Link (data)', tabs.Klik_Link.length - 1, 30)
 check('Target (data)', tabs.Target.length - 1, 70)
-check('Ringkasan (data)', tabs.Ringkasan.length - 1, 4)
+// Struktur baru (2026-12-02): repeat ada di Transaksi, 4 kolom master
+// redundan hilang, tab Ringkasan dihapus.
+check('Transaksi punya kolom repeat_transaksi', tabs.Transaksi[0].includes('repeat_transaksi'), true)
+check('UMKM tanpa kolom jumlah_produk', !tabs.UMKM[0].includes('jumlah_produk'), true)
+check('UMKM tanpa kolom produk_aktif', !tabs.UMKM[0].includes('produk_aktif'), true)
+check('UMKM tanpa kolom transaksi', !tabs.UMKM[0].includes('transaksi'), true)
+check('UMKM tanpa kolom repeat_transaksi', !tabs.UMKM[0].includes('repeat_transaksi'), true)
+check('Total repeat baris Transaksi', sum(tx.map((t) => t.repeat ?? 0)), 575)
+check('Baris repeat > transaksi', tx.filter((t) => (t.repeat ?? 0) > t.transaksi).length, 0)
+check('Total Produk dari Katalog (aplikasi)', app.totals.produk, data.katalog.length)
+check('Total Produk = 525', data.katalog.length, 525)
+check('Produk Tayang dari Katalog', data.katalog.filter((p) => p.statusVerifikasi === 'Tayang').length, 497)
 
 // B. Total (aplikasi vs hitung ulang vs harapan)
 section('B. Total sejak Jul 2026 (aplikasi vs hitung ulang)')
@@ -268,31 +266,26 @@ const kanalPerUmkm = {}
 evalTx.forEach((t) => { (kanalPerUmkm[t.idUmkm] ??= new Set()).add(t.idKanal) })
 const kanalMean = Object.values(kanalPerUmkm).reduce((a, s) => a + s.size, 0) / Object.keys(kanalPerUmkm).length
 check('Kanal aktif mean/UMKM', kanalMean, 2.97, 0.01)
-const repMaster = sum(data.umkm.map((u) => u.repeatTransaksi ?? 0))
-const trxMaster = sum(data.umkm.map((u) => u.transaksi))
-// Aplikasi menilai skor repeat dari nilai repeat yang BELUM dibulatkan
-// (122,48 → skor 78); nilai yang dibulatkan (122) akan memberi skor 77.
-// Jadi skor dihitung dari repeatFloat, sementara tampilan memakai
-// repeatEval yang dibulatkan.
-const repeatFloat = repMaster * (indEval.transaksi / trxMaster)
-const repeatEval = Math.round(repeatFloat)
-check('Repeat Okt–Nov (diskalakan)', repeatEval, 204)
+// Repeat (DINAMIS): jumlah kolom repeat_transaksi pada baris Transaksi
+// dalam jendela Okt–Nov — tanpa penskalaan dari master.
+const repeatEval = sum(evalTx.map((t) => t.repeat ?? 0))
+check('Repeat Okt–Nov (dari baris Transaksi)', repeatEval, 197)
 check('Konversi Okt–Nov', indEval.transaksi / indEval.klik * 100, 10.15, 0.05)
 
 // E. Skor komponen + Skor Kinerja
 section('E. Skor indikator (aplikasi vs rumus)')
 const skor = (realisasi, target) => Math.min(100, Math.round((realisasi / target) * 100))
 const indSkor = {
-  katalog: skor(sum(data.umkm.map((u) => u.produkAktif ?? 0)), sum(data.targets.map((t) => t.targetProdukAktif))),
+  katalog: skor(data.katalog.filter((p) => p.statusVerifikasi === 'Tayang').length, sum(data.targets.map((t) => t.targetProdukAktif))),
   kanal: skor(kanalMean, sum(data.targets.map((t) => t.targetKanalAktif)) / data.targets.length),
   inquiry: skor(indEval.inquiry, sum(data.targets.map((t) => t.targetInquiry))),
   transaksi: skor(indEval.transaksi, sum(data.targets.map((t) => t.targetTransaksi))),
   omzet: skor(indEval.omzet, sum(data.targets.map((t) => t.targetOmzet))),
-  repeat: skor(repeatFloat, sum(data.targets.map((t) => t.targetRepeat))),
+  repeat: skor(repeatEval, sum(data.targets.map((t) => t.targetRepeat))),
   konversi: skor(indEval.transaksi / indEval.klik * 100, sum(data.targets.map((t) => t.targetKonversi)) / data.targets.length),
 }
 const appSkor = Object.fromEntries(app.indikator.map((i) => [i.id, i.skor]))
-for (const [id, harapan] of [['katalog', 95], ['kanal', 100], ['inquiry', 83], ['transaksi', 83], ['omzet', 83], ['repeat', 78], ['konversi', 79]]) {
+for (const [id, harapan] of [['katalog', 95], ['kanal', 100], ['inquiry', 83], ['transaksi', 83], ['omzet', 83], ['repeat', 75], ['konversi', 79]]) {
   check(`Skor ${id} (aplikasi)`, appSkor[id], indSkor[id])
   check(`Skor ${id} = ${harapan}`, indSkor[id], harapan)
 }
@@ -305,17 +298,15 @@ const pertumbuhan = (72320341 - 80850115) / 80850115 * 100
 check('Pertumbuhan (Nov vs Sep)', pertumbuhan, -10.55, 0.1)
 check('Pertumbuhan di indikator (aplikasi)', app.indikator.find((i) => i.id === 'pertumbuhan').delta * 100, pertumbuhan, 0.5)
 
-// F. Delta KPI vs Ringkasan
-section('F. Delta KPI vs periode sebelumnya')
-check('Ringkasan omzet', data.previous.omzet, 254061327)
-check('Ringkasan transaksi', data.previous.transaksi, 953)
-check('Ringkasan pesanan', data.previous.pesanan, 1148)
-check('Ringkasan klik', data.previous.klik, 10703)
-const deltaVs = (current, totalAll, prevTotal) => current / (prevTotal * (current / totalAll)) - 1
-for (const [id, harapan] of [['omzet', 1.24], ['transaksi', 1.18], ['pesanan', 1.13], ['klik', 1.00]]) {
+// F. Delta KPI vs jendela sebelumnya (DINAMIS — dari Transaksi)
+section('F. Delta KPI vs jendela sebelumnya')
+const prevTx = tx.filter((t) => t.bulan >= '2026-08' && t.bulan <= '2026-09')
+const winTx = tx.filter((t) => t.bulan >= '2026-10' && t.bulan <= '2026-11')
+const deltaInd = (key) => sum(winTx.map((t) => t[key])) / sum(prevTx.map((t) => t[key])) - 1
+for (const id of ['omzet', 'transaksi', 'pesanan', 'klik']) {
   const kpi = app.kpis.find((k) => k.id === id)
-  check(`Delta ${id} (aplikasi)`, kpi.delta, deltaVs(indTotal[id], indTotal[id], data.previous[id]), 0.002)
-  check(`Delta ${id} ≈ ${Math.round(harapan * 100)}%`, kpi.delta, harapan, 0.01)
+  check(`Delta ${id} (aplikasi)`, kpi.delta, deltaInd(id), 0.002)
+  check(`Delta ${id} label`, kpi.deltaLabel, 'vs Agu – Sep 2026')
 }
 
 // G. Top 5 + Mitra
@@ -333,18 +324,18 @@ for (const [nama, omzet] of [['Tokopedia', 161772526], ['Shopee', 132193191], ['
 section('H. Dialog detail Chipsychips (Okt–Nov)')
 const detail = compute.computeUmkmDetail(data, FILTERS, 'Chipsychips')
 const chipTx = evalTx.filter((t) => t.namaUmkm === 'Chipsychips')
-const chipMaster = data.umkm.find((u) => u.namaUmkm === 'Chipsychips')
 const chipTarget = data.targets.find((t) => t.namaUmkm === 'Chipsychips')
 const chipEval = {
   omzet: sum(chipTx.map((t) => t.omzet)), transaksi: sum(chipTx.map((t) => t.transaksi)),
   inquiry: sum(chipTx.map((t) => t.inquiry)),
   kanal: new Set(chipTx.map((t) => t.idKanal || t.kanal)).size,
-  repeat: Math.round(chipMaster.repeatTransaksi * (sum(chipTx.map((t) => t.transaksi)) / chipMaster.transaksi)),
+  repeat: sum(chipTx.map((t) => t.repeat ?? 0)),
+  produkAktif: data.katalog.filter((p) => p.namaUmkm === 'Chipsychips' && p.statusVerifikasi === 'Tayang').length,
 }
 const chipSkor = {
   omzet: skor(chipEval.omzet, chipTarget.targetOmzet),
   transaksi: skor(chipEval.transaksi, chipTarget.targetTransaksi),
-  katalog: skor(chipMaster.produkAktif, chipTarget.targetProdukAktif),
+  katalog: skor(chipEval.produkAktif, chipTarget.targetProdukAktif),
   repeat: skor(chipEval.repeat, chipTarget.targetRepeat),
   inquiry: skor(chipEval.inquiry, chipTarget.targetInquiry),
   kanal: skor(chipEval.kanal, chipTarget.targetKanalAktif),

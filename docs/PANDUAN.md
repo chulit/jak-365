@@ -35,19 +35,22 @@ di dalam aplikasi**. Kalau Sheet gagal dimuat, dashboard menampilkan
 banner merah "Gagal memuat Google Sheet" dan angka menjadi "—".
 Saat memuat, yang tampil adalah skeleton (bayangan layout), bukan angka.
 
-Sheet itu punya 9 tab. Masing-masing tab dan kegunaannya:
+Sheet itu punya 8 tab. Masing-masing tab dan kegunaannya:
 
 | Tab | Isi | Dipakai untuk |
 |---|---|---|
-| `UMKM` | 70 UMKM (42 peserta TEI 2026 + 28 peserta Pendampingan Ekspor 2026, 12 ikut keduanya): nama, pemilik, sektor, wilayah, izin usaha, Instagram/website, penjelasan produk, program, nama perusahaan | Master UMKM, profil usaha di dialog detail, Total Produk, Repeat Order |
+| `UMKM` | 70 UMKM (42 peserta TEI 2026 + 28 peserta Pendampingan Ekspor 2026, 12 ikut keduanya): nama, pemilik, sektor, wilayah, izin usaha, Instagram/website, penjelasan produk, program, nama perusahaan | Master UMKM, profil usaha di dialog detail |
 | `Mitra` | 6 mitra pemasaran: nama, jenis, kanal, status | Donut pangsa mitra, filter Mitra |
 | `Kanal` | 26 kanal pemasaran referensi (Instagram, Tokopedia, WhatsApp Business, dst.) | Kanal Aktif per UMKM |
-| `Katalog` | 525 produk dari penjelasan TEI tiap UMKM (497 Tayang, 26 Menunggu, 2 Tidak Disetujui) | Produktivitas Katalog |
+| `Katalog` | 525 produk dari penjelasan TEI tiap UMKM (497 Tayang, 26 Menunggu, 2 Tidak Disetujui) | Total Produk, Produktivitas Katalog |
 | `Penugasan` | 70 baris: 1 mitra utama per UMKM, periode 01 Okt–31 Des 2026 | Penugasan mitra ke UMKM |
-| `Transaksi` | 1.962 baris agregat bulanan per (UMKM, mitra): pesanan, transaksi, omzet, klik, jumlah inquiry | Hampir semua angka: KPI, tren, Top UMKM, skor |
+| `Transaksi` | 1.962 baris agregat bulanan per (UMKM, mitra): pesanan, transaksi, omzet, klik, jumlah inquiry, repeat transaksi | Hampir semua angka: KPI, tren, Top UMKM, skor, Repeat Order, delta |
 | `Klik_Link` | Klik link per mitra per bulan | Total Klik Link |
 | `Target` | Target per UMKM: omzet, transaksi, produk aktif, repeat, inquiry, kanal aktif | Semua skor (realisasi dibanding target) |
-| `Ringkasan` | Total periode SEBELUMNYA (5 bulan): omzet, transaksi, pesanan, klik | Angka % hijau/merah di kartu KPI (delta) |
+
+(Tab `Ringkasan` — total periode sebelumnya untuk delta — dihapus
+2026-12-02: delta kini dihitung dari jendela sebelumnya di tab
+`Transaksi`, lihat bagian 3.)
 
 **Catatan penting:** tab `Transaksi` berisi agregat bulanan, bukan
 transaksi per pesanan. Karena itu "Produk Terlaris per produk" **tidak
@@ -105,15 +108,16 @@ Pesanan, dan Transaksi. Titik terakhir grafik Tren selalu sama dengan
 Total Omzet.
 
 **Angka % kecil di bawah 4 kartu terakhir (delta)** membandingkan
-angka terpilih dengan periode sebelumnya (tab `Ringkasan`).
-Bawaan: Omzet +124% · Transaksi +118% · Pesanan +113% · Klik +100%.
-Delta sebesar ini BUKAN pertumbuhan penjualan — total naik karena 28
-peserta Ekspor baru mendapat transaksi contoh (28 Nov 2026) dan
-tambahan Rp 12.000.000 di 30 Nov 2026 untuk semua UMKM,
-sementara pembandingnya (tab `Ringkasan`) masih dari periode
-sebelumnya yang hanya berisi 42 TEI.
-Kalau filter Mitra/Kategori/Wilayah aktif, delta diskalakan secara
-proporsional dengan pangsa filter itu.
+jendela periode terpilih dengan jendela yang sama panjangnya tepat
+sebelumnya, dihitung dari tab `Transaksi` — bukan dari angka yang
+tersimpan. Bawaan (Okt–Nov vs Agu–Sep): Omzet −30% · Transaksi −11% ·
+Pesanan −13% · Klik −17%. Label di sampingnya menyebut jendelanya
+("vs Agu–Sep 2026"). Artinya jujur: omzet bulanan memang menurun
+sejak Jul (Jul Rp 227.961.925 → Nov Rp 72.320.341), jadi Okt–Nov
+berada di bawah Agu–Sep. Kalau jendela terpilih mulai dari Jul 2026
+(data paling awal), tidak ada jendela sebelumnya — delta menampilkan
+"—". Kalau filter Mitra/Kategori/Wilayah aktif, delta mengikuti
+filter itu (jendela dan pembandingnya sama-sama terfilter).
 
 ---
 
@@ -161,7 +165,7 @@ Delapan indikator (nilai agregat saat ini):
 | Transaksi (Periode Evaluasi) | 737 | 884 | 83 | 20% |
 | Omzet (Periode Evaluasi) | Rp 139.794.341 | Rp 168.402.842 | 83 | 20% |
 | Konversi (Klik → Transaksi) | 10,2% (737/7.260) | 12,9% | 79 | — |
-| Repeat Order | 204 | 262 | 78 | 10% |
+| Repeat Order | 197 | 262 | 75 | 10% |
 | Pertumbuhan Omzet | −11% (Nov vs Sep) | — | — | — |
 
 **Dua hal yang tidak ikut filter periode:**
@@ -250,16 +254,17 @@ UMKM itu:
 5. **Tidak ada data contoh cadangan.** Kalau Sheet tidak bisa dibaca,
    dashboard tidak menampilkan angka pengganti — hanya banner merah
    dan "—".
-6. **Apa yang dinamis, apa yang tersimpan.** Semua angka yang
-   dihitung dari tab `Transaksi` / `Klik_Link` / `UMKM` — KPI, tren,
-   Top 5, mitra, dialog, semua skor — dihitung ulang dari Sheet
-   setiap kali halaman dibuka; ubah Sheet, dashboard ikut berubah.
-   Yang tersimpan di Sheet dan hanya berubah bila tab-nya diubah:
-   isi tab `Target` (tapi UMKM tanpa baris Target tetap dapat skor
-   lewat target turunan, lihat bagian 6), tab `Ringkasan` (total
-   periode sebelumnya — memang harus beku, karena itu pembanding
-   delta), dan angka contoh di master (jumlah produk, repeat,
-   inquiry).
+6. **Apa yang dinamis, apa yang tersimpan.** Semua angka —
+   KPI, tren, Top 5, mitra, dialog, semua skor, delta — dihitung
+   ulang dari Sheet setiap kali halaman dibuka; ubah Sheet,
+   dashboard ikut berubah. Yang tersimpan di Sheet dan hanya berubah
+   bila tab-nya diubah: isi tab `Target` (tapi UMKM tanpa baris
+   Target tetap dapat skor lewat target turunan, lihat bagian 6),
+   dan angka contoh di `Transaksi` / `Katalog` (jumlah produk,
+   repeat, inquiry — dibuat dengan rumus yang bisa diulang, bukan
+   dicatat dari lapangan; lihat poin 1). **Tidak ada lagi angka
+   pembanding yang beku**: tab `Ringkasan` dihapus 2026-12-02 —
+   delta kini dihitung dari jendela sebelumnya di tab `Transaksi`.
 
 ## 9. Cara memperbarui data
 
@@ -284,7 +289,7 @@ atau menjalankan apa pun.
    Persennya juga bisa dicek: Tokopedia 161.772.526 / 568.023.341
    = 28,5%.
 3. **Skor Kinerja 87.** Hitung dari keenam skor di bawahnya:
-   95×20% + 100×15% + 83×15% + 83×20% + 83×20% + 78×10% = 87.
+   95×20% + 100×15% + 83×15% + 83×20% + 83×20% + 75×10% = 87.
    Kalau satu skor berubah, totalnya harus ikut berubah.
 4. **Konversi.** 737 / 7.260 = 10,2% (Okt–Nov, angka ini ada di
    indikator), skornya 79 = 10,2 / 12,9 × 100.
@@ -299,9 +304,10 @@ atau menjalankan apa pun.
    angkanya tidak berubah, filternya yang mati.
 
 Catatan jujur: yang tidak bisa dicek dari dashboard saja adalah
-target per UMKM (hanya ada di tab Target Sheet) dan angka periode
-sebelumnya untuk delta +31% dan kawan-kawan (hanya ada di tab
-Ringkasan). Dua itu tetap harus dilihat di Sheet.
+target per UMKM (hanya ada di tab Target Sheet). Delta kini bisa
+dicek dari dashboard: jumlahkan omzet Okt–Nov (139.794.341) dan
+Agu–Sep (200.267.075) dari grafik Tren — 139.794.341 / 200.267.075
+− 1 = −30%.
 
 ---
 

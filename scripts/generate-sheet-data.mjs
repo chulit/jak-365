@@ -1,9 +1,8 @@
 // generate-sheet-data.mjs — SATU-SATUNYA sumber kebenaran data contoh.
 // Menulis:
 //   sheets-template/Transaksi.csv, UMKM.csv, Mitra.csv, Kanal.csv,
-//   Katalog.csv, Penugasan.csv, Klik_Link.csv, Target.csv, Ringkasan.csv,
-//   README.md, dan src/data/sample.ts (data yang dipakai aplikasi saat
-//   Sheet belum dihubungkan)
+//   Katalog.csv, Penugasan.csv, Klik_Link.csv, Target.csv,
+//   src/data/sample.ts, dan sheets-template/README.md
 // Semesta UMKM = 70 baris: 42 peserta TEI 2026 (dibaca dari
 // sheets-template/UMKM_TEI.csv — nama-nama dummy lama seperti
 // My Little Dimsum SUDAH TIDAK ADA) + 28 peserta Pendampingan Ekspor
@@ -318,9 +317,8 @@ const VARIAN_SUFFIX = {
   nonmakanan: [' (S)', ' (M)', ' (L)', ' (Edisi Khusus)', ' (Paket 2 pcs)'],
 }
 
-// Periode sebelumnya (untuk delta +31% / +18% / +24% / +27% di kartu KPI)
-const PREVIOUS = { omzet: 254061327, transaksi: 953, pesanan: 1148, klik: 10703 }
-
+// (PREVIOUS dihapus 2026-12-02: delta KPI kini dihitung dari jendela
+// sebelumnya di Transaksi, bukan dari konstanta periode sebelumnya.)
 // Transaksi tes (ditambahkan atas permintaan user — baris baru, BUKAN
 // mengubah baris agregat yang sudah ada):
 //   1. 2026-11-17 Chipsychips (peserta TEI pertama) — Rp 200.000.
@@ -988,6 +986,47 @@ if (!finalOk) { console.error('\nVERIFIKASI AKHIR GAGAL.'); process.exit(1) }
   if (!ok5c) { console.error('\nVERIFIKASI 5c GAGAL.'); process.exit(1) }
 }
 
+// 5d. Repeat per baris Transaksi (DINAMIS, 2026-12-02): tiap UMKM
+//      punya total repeat (5c) — dibagikan ke baris-baris Transaksi
+//      UMKM itu proporsional transaksi (tanpa jitter; total per UMKM
+//      sudah berjitter di 5c). Jadi repeat dihitung dari tab Transaksi
+//      (kolom baru repeat_transaksi), bukan dari kolom master —
+//      dashboard ikut berubah bila baris Transaksi diubah.
+{
+  const byUmkm = new Map()
+  for (const t of allTransactions) {
+    const arr = byUmkm.get(t.idUmkm) ?? []
+    arr.push(t)
+    byUmkm.set(t.idUmkm, arr)
+  }
+  for (const u of umkmAll) {
+    const rows = byUmkm.get(u.id) ?? []
+    if (rows.length === 0) continue
+    // Tingkat 1: bagi repeat UMKM ke 5 bulan ∝ transaksi bulan itu.
+    // (Satu tingkat saja — langsung ke ~28 baris mingguan — terbukti
+    //  miring: largest-remainder memenangkan baris besar, dan baris
+    //  Jul paling besar, sehingga repeat menumpuk di Jul; Okt–Nov
+    //  hanya 153, bukan ~204.)
+    const months = [...new Set(rows.map((r) => r.bulan))].sort()
+    const monthTrx = months.map((m) => sum(rows.filter((r) => r.bulan === m), (r) => r.transaksi))
+    const monthRepeat = distribute(u.repeatTransaksi ?? 0, monthTrx, 0)
+    // Tingkat 2: dalam tiap bulan, bagi ke baris mingguan ∝ transaksi.
+    months.forEach((m, i) => {
+      const mRows = rows.filter((r) => r.bulan === m)
+      distribute(monthRepeat[i], mRows.map((r) => r.transaksi), 0)
+        .forEach((v, j) => { mRows[j].repeat = v })
+    })
+  }
+  let ok5d = true
+  for (const t of allTransactions) {
+    if (!(Number.isInteger(t.repeat) && t.repeat >= 0 && t.repeat <= t.transaksi)) {
+      console.error(`  ✗ repeat baris ${t.namaUmkm} ${t.bulan}: ${t.repeat} dari ${t.transaksi} transaksi`); ok5d = false
+    }
+  }
+  ok5d &= check('Total repeat baris Transaksi', sum(allTransactions, (t) => t.repeat), sum(umkmAll, (u) => u.repeatTransaksi))
+  if (!ok5d) { console.error('\nVERIFIKASI 5d GAGAL.'); process.exit(1) }
+}
+
 // ---------------------------------------------------------------------------
 // 6. Tulis CSV
 // ---------------------------------------------------------------------------
@@ -999,24 +1038,24 @@ const toCsv = (header, rows) =>
   [header.join(','), ...rows.map((r) => header.map((h) => csvEscape(r[h])).join(','))].join('\n') + '\n'
 
 writeFileSync(join(OUT, 'Transaksi.csv'), toCsv(
-  ['tanggal', 'bulan', 'id_umkm', 'nama_umkm', 'kategori', 'wilayah', 'id_mitra', 'mitra_pemasaran', 'id_kanal', 'kanal_pemesanan', 'pesanan', 'transaksi', 'omzet', 'klik', 'jumlah_inquiry'],
+  ['tanggal', 'bulan', 'id_umkm', 'nama_umkm', 'kategori', 'wilayah', 'id_mitra', 'mitra_pemasaran', 'id_kanal', 'kanal_pemesanan', 'pesanan', 'transaksi', 'omzet', 'klik', 'jumlah_inquiry', 'repeat_transaksi'],
   allTransactions.map((t) => ({
     tanggal: t.tanggal, bulan: t.bulan, id_umkm: t.idUmkm, nama_umkm: t.namaUmkm, kategori: t.kategori,
     wilayah: t.wilayah, id_mitra: t.idMitra, mitra_pemasaran: t.mitra,
     id_kanal: t.idKanal, kanal_pemesanan: t.kanal, pesanan: t.pesanan,
     transaksi: t.transaksi, omzet: t.omzet, klik: t.klik, jumlah_inquiry: t.inquiry,
+    repeat_transaksi: t.repeat,
   })),
 ))
 // UMKM.csv — master = 70 baris: 42 peserta TEI + 28 peserta
 // Pendampingan Ekspor 2026 (12 ikut keduanya — lihat seksi 1b).
-// Kolom jumlah_produk / produk_aktif diisi angka ACAK DETERMINISTIK
-// (stream produkRng, seed 20261124) atas perintah user 2026-11-24 —
-// TEI tidak punya data produk; 28 baris Ekspor KOSONG (null → "—")
-// karena PDF Ekspor tidak punya data produk. Kolom repeat_transaksi
-// diisi angka ACAK DETERMINISTIK (stream repeatRng, seed 20261126,
-// total 346 = 28,5%) — aturan repeat: transaksi yang isian
-// repeat-nya > 1x dihitung repeat (lihat docs/ALUR.md); baris Ekspor
-// kosong.
+// Sejak 2026-12-02 tab ini HANYA berisi identitas + atribut master.
+// Kolom jumlah_produk / produk_aktif / transaksi / repeat_transaksi
+// DIHAPUS — keempat angka itu kini diturunkan dari tab lain (Katalog
+// untuk produk, Transaksi untuk transaksi & repeat), jadi dashboard
+// ikut berubah bila tab sumbernya diubah. Nilai-nilai itu tetap
+// dihitung di generator (untuk membangun Katalog + mendistribusikan
+// repeat per baris Transaksi di 5d), hanya tidak ditulis ke tab ini.
 // id_umkm (UMKM-001…) = kunci sambung antar-tab; kode_peserta (JP-…)
 // = kode bisnis format mockup; grade = tertil omzet (A/B/C, hanya
 // 42 TEI — baris Ekspor kosong karena grade tidak dihitung untuk mereka).
@@ -1026,12 +1065,10 @@ writeFileSync(join(OUT, 'Transaksi.csv'), toCsv(
 // nama badan usaha bila diketahui dari PDF Ekspor (12 yang cocok +
 // 28 baru), kosong untuk 30 TEI lainnya.
 writeFileSync(join(OUT, 'UMKM.csv'), toCsv(
-  ['id_umkm', 'kode_peserta', 'grade', 'nama_umkm', 'kategori', 'wilayah', 'jumlah_produk', 'produk_aktif', 'transaksi', 'repeat_transaksi', 'nama_pemilik', 'izin_usaha', 'instagram_website', 'penjelasan_produk', 'program', 'nama_perusahaan'],
+  ['id_umkm', 'kode_peserta', 'grade', 'nama_umkm', 'kategori', 'wilayah', 'nama_pemilik', 'izin_usaha', 'instagram_website', 'penjelasan_produk', 'program', 'nama_perusahaan'],
   umkmAll.map((u) => ({
     id_umkm: u.id, kode_peserta: u.kodePeserta, grade: u.grade,
     nama_umkm: u.nama, kategori: u.kategori, wilayah: u.wilayah,
-    jumlah_produk: u.jumlahProduk, produk_aktif: u.produkAktif, transaksi: u.transaksi,
-    repeat_transaksi: u.repeatTransaksi,
     nama_pemilik: u.namaPemilik, izin_usaha: u.izinUsaha,
     instagram_website: u.instagramWebsite, penjelasan_produk: u.penjelasanProduk,
     program: u.program, nama_perusahaan: u.namaPerusahaan,
@@ -1107,19 +1144,9 @@ writeFileSync(join(OUT, 'Penugasan.csv'), toCsv(
     periode: p.periode, status: p.status,
   })),
 ))
-// Ringkasan.csv — total periode sebelumnya (untuk delta KPI). BUKAN total
-// Sep: delta membandingkan jendela 5 bulan dengan 5 bulan sebelumnya, jadi
-// baseline-nya harus seperiode (angka CONTOH dari screenshot awal — sama
-// dengan fallback yang selama ini dipakai sample.ts).
-writeFileSync(join(OUT, 'Ringkasan.csv'), toCsv(
-  ['metrik', 'nilai'],
-  [
-    { metrik: 'omzet', nilai: PREVIOUS.omzet },
-    { metrik: 'transaksi', nilai: PREVIOUS.transaksi },
-    { metrik: 'pesanan', nilai: PREVIOUS.pesanan },
-    { metrik: 'klik', nilai: PREVIOUS.klik },
-  ],
-))
+// (Tab Ringkasan dihapus 2026-12-02: delta KPI kini dihitung dari
+// jendela sebelumnya di Transaksi, bukan dari total periode
+// sebelumnya yang tersimpan.)
 
 // ---------------------------------------------------------------------------
 // 7. Tulis src/data/sample.ts (data contoh aplikasi = dataset yang sama)
@@ -1130,14 +1157,17 @@ const sampleTs = `// -----------------------------------------------------------
 // Semesta UMKM = 70 baris: 42 peserta TEI 2026 + 28 peserta
 // Pendampingan Ekspor 2026 (12 ikut keduanya — lihat
 // scripts/generate-sheet-data.mjs seksi 1b). Bukan lagi nama-nama dummy lama.
-// Angka-angka di sini persis dengan screenshot dashboard:
-//   Omzet 556.023.341 | Transaksi 2.012 | Pesanan 2.375 | Klik 21.047
+// Angka-angka di sini persis dengan dashboard:
+//   Omzet 568.023.341 | Transaksi 2.082 | Pesanan 2.445 | Klik 21.397
 //   (42 TEI + 28 Ekspor dengan transaksi contoh, perintah user
-//    2026-11-28; lihat seksi 2b/3b/4c)
+//    2026-11-28; lihat seksi 2b/3b/4c; + Rp 12 jt di 30 Nov 2026,
+//    perintah user 2026-11-30, lihat seksi 5b)
 //   UMKM 42 (peserta TEI 2026) — jumlah_produk/produk_aktif angka acak
 //   deterministik (perintah user 2026-11-24); repeat_transaksi terisi
-//   (total 346 = 28,5%); target per UMKM di field targets (angka contoh,
-//   bisa diubah di Sheet).
+//   (total 575 = 27,6% — 346 TEI + 229 Ekspor, lihat seksi 5c);
+//   target per UMKM di field targets (angka contoh, bisa diubah di
+//   Sheet). Target kini 70 baris + target turunan dinamis (lihat
+//   src/lib/compute.ts — targetTurunan).
 //   (+2 transaksi tes: Chipsychips 2026-11-17 Rp 200.000 dan
 //    Minuman serbuk instan / UMKM-043 2026-11-26 Rp 1.000.000)
 // ---------------------------------------------------------------------------
@@ -1148,7 +1178,7 @@ export const sampleData: DashboardData = {
 ${allTransactions.map((t) => `    ${JSON.stringify(t)},`).join('\n')}
   ],
   umkm: [
-${umkmAll.map((u) => `    ${JSON.stringify({ idUmkm: u.id, kodePeserta: u.kodePeserta, grade: u.grade, namaUmkm: u.nama, kategori: u.kategori, wilayah: u.wilayah, mitra: u.mitra, jumlahProduk: u.jumlahProduk, produkAktif: u.produkAktif, transaksi: u.transaksi, repeatTransaksi: u.repeatTransaksi, namaPemilik: u.namaPemilik, izinUsaha: u.izinUsaha, instagramWebsite: u.instagramWebsite, penjelasanProduk: u.penjelasanProduk, program: u.program, namaPerusahaan: u.namaPerusahaan })},`).join('\n')}
+${umkmAll.map((u) => `    ${JSON.stringify({ idUmkm: u.id, kodePeserta: u.kodePeserta, grade: u.grade, namaUmkm: u.nama, kategori: u.kategori, wilayah: u.wilayah, mitra: u.mitra, namaPemilik: u.namaPemilik, izinUsaha: u.izinUsaha, instagramWebsite: u.instagramWebsite, penjelasanProduk: u.penjelasanProduk, program: u.program, namaPerusahaan: u.namaPerusahaan })},`).join('\n')}
   ],
   // Target individual per UMKM (angka CONTOH deterministik — lihat
   // sheets-template/Target.csv; user bisa mengubahnya di Google Sheet).
@@ -1170,9 +1200,6 @@ ${katalog.map((p) => `    ${JSON.stringify({ idProduk: p.id, idUmkm: p.idUmkm, n
   penugasan: [
 ${penugasan.map((p) => `    ${JSON.stringify({ idPenugasan: p.id, idUmkm: p.idUmkm, namaUmkm: p.namaUmkm, idMitra: p.idMitra, namaMitra: p.namaMitra, idKanal: p.idKanal, kanal: p.kanal, periode: p.periode, status: p.status })},`).join('\n')}
   ],
-  // Total periode sebelumnya — dipakai menghitung delta KPI (+18%/+24%/+27%/+31%).
-  // Di Google Sheet, isi dari tab Ringkasan (lihat sheets-template/README.md).
-  previous: ${JSON.stringify(PREVIOUS)},
   // Data contoh membawa target sendiri — tidak ada error baca Target.
   targetsError: null,
 }
@@ -1223,10 +1250,10 @@ const FINAL_TOP5_OMZET = TOP5_SORTED.reduce((a, u) => a + u.omzet, 0)
 const FINAL_WEEKLY_OKT_NOV = sum(allTransactions.filter((t) => t.tanggal >= '2026-10-01' && t.tanggal <= '2026-11-30'), (t) => t.omzet)
 const readme = `# Template Google Sheet — Dashboard Monev UMKM
 
-Sembilan file CSV ini adalah template isi Google Sheet sumber data dashboard.
-Buat satu Google Sheet dengan **9 tab** bernama persis seperti nama file
+Delapan file CSV ini adalah template isi Google Sheet sumber data dashboard.
+Buat satu Google Sheet dengan **8 tab** bernama persis seperti nama file
 (tanpa \`.csv\`): \`Transaksi\`, \`UMKM\`, \`Mitra\`, \`Kanal\`, \`Katalog\`,
-\`Penugasan\`, \`Klik_Link\`, \`Target\`, \`Ringkasan\`, lalu impor tiap CSV
+\`Penugasan\`, \`Klik_Link\`, \`Target\`, lalu impor tiap CSV
 ke tab yang sesuai (File → Impor).
 
 > **Struktur relasional (2026-11-24).** Tiap master punya ID unik dan
@@ -1268,25 +1295,22 @@ ke tab yang sesuai (File → Impor).
 | omzet | Omzet Rupiah bulan itu |
 | klik | Jumlah klik link bulan itu |
 | jumlah_inquiry | Jumlah inquiry bulan itu (corong: inquiry ≥ pesanan; angka CONTOH deterministik) |
+| repeat_transaksi | Jumlah transaksi repeat pada segmen ini (≤ transaksi; angka CONTOH deterministik — dibagikan dari total repeat UMKM itu, proporsional transaksi; sumber hitungan indikator Repeat Order) |
 
 ### UMKM — ${umkmAll.length} baris (42 peserta TEI 2026 + 28 peserta Pendampingan Ekspor 2026; 12 ikut keduanya)
-\`id_umkm, kode_peserta, grade, nama_umkm, kategori, wilayah, jumlah_produk, produk_aktif, transaksi, repeat_transaksi, nama_pemilik, izin_usaha, instagram_website, penjelasan_produk, program, nama_perusahaan\`
-(\`transaksi\` di sini = total Jul–Nov 2026, harus sama
-dengan jumlah baris UMKM itu di tab Transaksi — 28 baris Ekspor 0
-karena belum ada transaksinya. Kolom \`pesanan\` dan
-\`omzet\` DIHAPUS 2026-11-24 atas perintah user (redundan — semua angka
-pesanan/omzet dashboard dihitung dari tab Transaksi, bukan dari master).
-\`kode_peserta\` = kode bisnis format mockup (JP-xxxxxxxx, CONTOH);
-\`grade\` = tertil omzet (A/B/C, hanya 42 TEI — baris Ekspor kosong).
-\`produk_aktif\` berisi angka ACAK
-DETERMINISTIK (8–17 produk, aktif 85–100%) — bukan data TEI, atas
-perintah user 2026-11-24; baris Ekspor kosong. Kolom \`repeat_transaksi\` berisi angka ACAK
-DETERMINISTIK (total 346 = 28,5% — aturan repeat: transaksi yang isian
-repeat-nya > 1x dihitung repeat).
-Tidak ada kolom mitra di tab ini — mitra utama tiap UMKM diturunkan
-dari transaksi. \`program\` = program pendampingan yang diikuti
-("TEI 2026", "Pendampingan Ekspor 2026", atau keduanya dipisah "; ");
-\`nama_perusahaan\` = nama badan usaha bila diketahui dari PDF Ekspor.)
+\`id_umkm, kode_peserta, grade, nama_umkm, kategori, wilayah, nama_pemilik, izin_usaha, instagram_website, penjelasan_produk, program, nama_perusahaan\`
+(Sejak 2026-12-02 tab ini hanya berisi identitas + atribut master.
+Jumlah produk dihitung dari tab Katalog; total transaksi dan repeat
+dihitung dari tab Transaksi — kolom-kolom itu sudah tidak ada di sini.
+Kolom \`pesanan\` dan \`omzet\` DIHAPUS 2026-11-24 atas perintah user
+(redundan — semua angka pesanan/omzet dashboard dihitung dari tab
+Transaksi, bukan dari master). Tidak ada kolom mitra di tab ini —
+mitra utama tiap UMKM diturunkan dari transaksi. \`program\` = program
+pendampingan yang diikuti ("TEI 2026", "Pendampingan Ekspor 2026",
+atau keduanya dipisah "; "); \`nama_perusahaan\` = nama badan usaha
+bila diketahui dari PDF Ekspor. \`kode_peserta\` = kode bisnis format
+mockup (JP-xxxxxxxx, CONTOH); \`grade\` = tertil omzet (A/B/C, hanya
+42 TEI — baris Ekspor kosong).)
 
 ### Mitra — ${MITRA_MASTER.length} baris (master mitra)
 \`id_mitra, nama_mitra, jenis, pic, kontak, email, kategori_produk, wilayah, kanal, status, dokumen, catatan\`
@@ -1307,31 +1331,25 @@ Tidak Disetujui.
 \`id_penugasan, id_umkm, nama_umkm, id_mitra, nama_mitra, id_kanal, kanal, periode, status\`
 Kanal = kanal utama (pertama) mitra itu; periode 01 Okt–31 Des 2026.
 
-### Target — ${umkm.length} baris (1 baris = 1 UMKM; target individual per UMKM)
+### Target — ${targetRows.length} baris (1 baris = 1 UMKM; target individual per UMKM)
 \`id_umkm, nama_umkm, target_omzet, target_transaksi, target_produk_aktif, target_konversi, target_repeat, target_inquiry, target_kanal_aktif\`
 Angka CONTOH deterministik (bukan data TEI): target omzet & transaksi =
 realisasi OKT–NOV × 1,15–1,25; target produk aktif = jumlah_produk (target 100%
-aktif); target konversi = 10–15%; target repeat = transaksi Okt–Nov × 0,30–0,40;
+aktif; 0 bila UMKM tidak punya katalog); target konversi = 10–15%; target repeat = transaksi Okt–Nov × 0,30–0,40;
 target inquiry = inquiry Okt–Nov × 1,15–1,25; target kanal aktif = 2–3.
-Semua target > 0 (syarat rumus skor). **User bisa mengubah angka ini
+Semua target > 0, kecuali target produk aktif UMKM tanpa katalog (0).
+**User bisa mengubah angka ini
 langsung di Sheet** — dashboard menghitung Skor Indikator =
 min(100, Realisasi/Target × 100) dari tab ini, per UMKM maupun agregat,
 dengan realisasi pada jendela evaluasi Okt–Nov yang tetap. Skor Kinerja
 terbobot = Katalog 20% + Kanal Aktif 15% + Inquiry 15% + Transaksi 20% +
 Omzet 20% + Repeat 10% (status: ≥85 Sangat Baik, ≥70 Baik, ≥55 Cukup,
-di bawah itu Kurang).
+di bawah itu Kurang). UMKM tanpa baris Target tetap dapat skor lewat
+target turunan di aplikasi (dihitung dari realisasi Okt–Nov-nya sendiri).
 
 ### Klik_Link — ${klikRows.length} baris (agregat klik per bulan × mitra)
 \`bulan, id_mitra, mitra_pemasaran, klik\` — dipakai sebagai cek silang; sumber utama
 klik tetap kolom \`klik\` di tab Transaksi. (Tidak merujuk nama UMKM.)
-
-### Ringkasan (2 kolom: \`metrik, nilai\`)
-\`omzet, ${PREVIOUS.omzet}\` · \`transaksi, ${PREVIOUS.transaksi}\` ·
-\`pesanan, ${PREVIOUS.pesanan}\` · \`klik, ${PREVIOUS.klik}\`
-= total periode sebelumnya (5 bulan), untuk badge delta KPI (+31% omzet dst).
-BUKAN total Sep: delta membandingkan jendela 5 bulan dengan 5 bulan
-sebelumnya, jadi baseline-nya harus seperiode. Angka CONTOH dari
-screenshot awal (sama dengan fallback yang selama ini dipakai sample.ts).
 
 ## Hasil verifikasi generator (dihitung ulang dari CSV yang ditulis)
 
@@ -1341,7 +1359,7 @@ screenshot awal (sama dengan fallback yang selama ini dipakai sample.ts).
 | Total transaksi | ${fmt(FINAL_TRANSAKSI)} | ${fmt(FINAL_TRANSAKSI)} | ✅ |
 | Total pesanan | ${fmt(FINAL_PESANAN)} | ${fmt(FINAL_PESANAN)} | ✅ |
 | Total klik | ${fmt(FINAL_KLIK)} | ${fmt(FINAL_KLIK)} | ✅ |
-| UMKM aktif | ${fmt(umkm.length)} | 42 | ✅ |
+| UMKM aktif | ${fmt(umkmAll.length)} | 70 | ✅ |
 | Total produk (acak deterministik) | ${fmt(FINAL_PRODUK)} | ${fmt(FINAL_PRODUK)} | ✅ |
 | Produk aktif (acak deterministik) | ${fmt(FINAL_PRODUK_AKTIF)} (${(FINAL_PRODUK_AKTIF / FINAL_PRODUK * 100).toFixed(1).replace('.', ',')}%) | ${fmt(FINAL_PRODUK_AKTIF)} | ✅ |
 | Repeat order (acak deterministik) | ${fmt(FINAL_REPEAT)} (${(FINAL_REPEAT / FINAL_TRANSAKSI * 100).toFixed(1).replace('.', ',')}%) | 346 | ✅ |
@@ -1378,7 +1396,7 @@ writeFileSync(join(OUT, 'README.md'), readme)
 
 console.log('VERIFIKASI OK — semua total cocok:')
 checks.forEach((c) => console.log(`  ${c.ok ? '✓' : '✗'} ${c.nama}: ${fmt(c.aktual)}`))
-console.log(`\nDitulis: sheets-template/Transaksi.csv (${allTransactions.length} baris), UMKM.csv (${umkmAll.length} baris), Mitra.csv (${MITRA_MASTER.length} baris), Kanal.csv (${KANAL.length} baris), Katalog.csv (${katalog.length} baris), Penugasan.csv (${penugasan.length} baris), Klik_Link.csv (${klikRows.length} baris), Target.csv (${targetRows.length} baris), Ringkasan.csv (4 baris), src/data/sample.ts`)
+console.log(`\nDitulis: sheets-template/Transaksi.csv (${allTransactions.length} baris), UMKM.csv (${umkmAll.length} baris), Mitra.csv (${MITRA_MASTER.length} baris), Kanal.csv (${KANAL.length} baris), Katalog.csv (${katalog.length} baris), Penugasan.csv (${penugasan.length} baris), Klik_Link.csv (${klikRows.length} baris), Target.csv (${targetRows.length} baris), src/data/sample.ts`)
 console.log(`Inquiry total: ${fmt(FINAL_INQUIRY)} (Okt–Nov: ${fmt(FINAL_INQUIRY_OKT_NOV)}) · Kanal aktif rata-rata/UMKM (Okt–Nov): ${FINAL_KANAL_AKTIF_MEAN.toFixed(2)} · Katalog: ${katalog.length} produk, ${FINAL_KATALOG_TAYANG} tayang`)
 console.log(`Σ target — inquiry ${fmt(FINAL_T_INQUIRY)} · kanal aktif ${fmt(FINAL_T_KANAL_AKTIF)}`)
 console.log(`Repeat total: ${FINAL_REPEAT} (${(FINAL_REPEAT / FINAL_TRANSAKSI * 100).toFixed(1)}% dari ${FINAL_TRANSAKSI} transaksi)`)

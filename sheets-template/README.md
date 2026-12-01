@@ -1,9 +1,9 @@
 # Template Google Sheet — Dashboard Monev UMKM
 
-Sembilan file CSV ini adalah template isi Google Sheet sumber data dashboard.
-Buat satu Google Sheet dengan **9 tab** bernama persis seperti nama file
+Delapan file CSV ini adalah template isi Google Sheet sumber data dashboard.
+Buat satu Google Sheet dengan **8 tab** bernama persis seperti nama file
 (tanpa `.csv`): `Transaksi`, `UMKM`, `Mitra`, `Kanal`, `Katalog`,
-`Penugasan`, `Klik_Link`, `Target`, `Ringkasan`, lalu impor tiap CSV
+`Penugasan`, `Klik_Link`, `Target`, lalu impor tiap CSV
 ke tab yang sesuai (File → Impor).
 
 > **Struktur relasional (2026-11-24).** Tiap master punya ID unik dan
@@ -45,25 +45,22 @@ ke tab yang sesuai (File → Impor).
 | omzet | Omzet Rupiah bulan itu |
 | klik | Jumlah klik link bulan itu |
 | jumlah_inquiry | Jumlah inquiry bulan itu (corong: inquiry ≥ pesanan; angka CONTOH deterministik) |
+| repeat_transaksi | Jumlah transaksi repeat pada segmen ini (≤ transaksi; angka CONTOH deterministik — dibagikan dari total repeat UMKM itu, proporsional transaksi; sumber hitungan indikator Repeat Order) |
 
 ### UMKM — 70 baris (42 peserta TEI 2026 + 28 peserta Pendampingan Ekspor 2026; 12 ikut keduanya)
-`id_umkm, kode_peserta, grade, nama_umkm, kategori, wilayah, jumlah_produk, produk_aktif, transaksi, repeat_transaksi, nama_pemilik, izin_usaha, instagram_website, penjelasan_produk, program, nama_perusahaan`
-(`transaksi` di sini = total Jul–Nov 2026, harus sama
-dengan jumlah baris UMKM itu di tab Transaksi — 28 baris Ekspor 0
-karena belum ada transaksinya. Kolom `pesanan` dan
-`omzet` DIHAPUS 2026-11-24 atas perintah user (redundan — semua angka
-pesanan/omzet dashboard dihitung dari tab Transaksi, bukan dari master).
-`kode_peserta` = kode bisnis format mockup (JP-xxxxxxxx, CONTOH);
-`grade` = tertil omzet (A/B/C, hanya 42 TEI — baris Ekspor kosong).
-`produk_aktif` berisi angka ACAK
-DETERMINISTIK (8–17 produk, aktif 85–100%) — bukan data TEI, atas
-perintah user 2026-11-24; baris Ekspor kosong. Kolom `repeat_transaksi` berisi angka ACAK
-DETERMINISTIK (total 346 = 28,5% — aturan repeat: transaksi yang isian
-repeat-nya > 1x dihitung repeat).
-Tidak ada kolom mitra di tab ini — mitra utama tiap UMKM diturunkan
-dari transaksi. `program` = program pendampingan yang diikuti
-("TEI 2026", "Pendampingan Ekspor 2026", atau keduanya dipisah "; ");
-`nama_perusahaan` = nama badan usaha bila diketahui dari PDF Ekspor.)
+`id_umkm, kode_peserta, grade, nama_umkm, kategori, wilayah, nama_pemilik, izin_usaha, instagram_website, penjelasan_produk, program, nama_perusahaan`
+(Sejak 2026-12-02 tab ini hanya berisi identitas + atribut master.
+Jumlah produk dihitung dari tab Katalog; total transaksi dan repeat
+dihitung dari tab Transaksi — kolom-kolom itu sudah tidak ada di sini.
+Kolom `pesanan` dan `omzet` DIHAPUS 2026-11-24 atas perintah user
+(redundan — semua angka pesanan/omzet dashboard dihitung dari tab
+Transaksi, bukan dari master). Tidak ada kolom mitra di tab ini —
+mitra utama tiap UMKM diturunkan dari transaksi. `program` = program
+pendampingan yang diikuti ("TEI 2026", "Pendampingan Ekspor 2026",
+atau keduanya dipisah "; "); `nama_perusahaan` = nama badan usaha
+bila diketahui dari PDF Ekspor. `kode_peserta` = kode bisnis format
+mockup (JP-xxxxxxxx, CONTOH); `grade` = tertil omzet (A/B/C, hanya
+42 TEI — baris Ekspor kosong).)
 
 ### Mitra — 6 baris (master mitra)
 `id_mitra, nama_mitra, jenis, pic, kontak, email, kategori_produk, wilayah, kanal, status, dokumen, catatan`
@@ -84,31 +81,25 @@ Tidak Disetujui.
 `id_penugasan, id_umkm, nama_umkm, id_mitra, nama_mitra, id_kanal, kanal, periode, status`
 Kanal = kanal utama (pertama) mitra itu; periode 01 Okt–31 Des 2026.
 
-### Target — 42 baris (1 baris = 1 UMKM; target individual per UMKM)
+### Target — 70 baris (1 baris = 1 UMKM; target individual per UMKM)
 `id_umkm, nama_umkm, target_omzet, target_transaksi, target_produk_aktif, target_konversi, target_repeat, target_inquiry, target_kanal_aktif`
 Angka CONTOH deterministik (bukan data TEI): target omzet & transaksi =
 realisasi OKT–NOV × 1,15–1,25; target produk aktif = jumlah_produk (target 100%
-aktif); target konversi = 10–15%; target repeat = transaksi Okt–Nov × 0,30–0,40;
+aktif; 0 bila UMKM tidak punya katalog); target konversi = 10–15%; target repeat = transaksi Okt–Nov × 0,30–0,40;
 target inquiry = inquiry Okt–Nov × 1,15–1,25; target kanal aktif = 2–3.
-Semua target > 0 (syarat rumus skor). **User bisa mengubah angka ini
+Semua target > 0, kecuali target produk aktif UMKM tanpa katalog (0).
+**User bisa mengubah angka ini
 langsung di Sheet** — dashboard menghitung Skor Indikator =
 min(100, Realisasi/Target × 100) dari tab ini, per UMKM maupun agregat,
 dengan realisasi pada jendela evaluasi Okt–Nov yang tetap. Skor Kinerja
 terbobot = Katalog 20% + Kanal Aktif 15% + Inquiry 15% + Transaksi 20% +
 Omzet 20% + Repeat 10% (status: ≥85 Sangat Baik, ≥70 Baik, ≥55 Cukup,
-di bawah itu Kurang).
+di bawah itu Kurang). UMKM tanpa baris Target tetap dapat skor lewat
+target turunan di aplikasi (dihitung dari realisasi Okt–Nov-nya sendiri).
 
 ### Klik_Link — 30 baris (agregat klik per bulan × mitra)
 `bulan, id_mitra, mitra_pemasaran, klik` — dipakai sebagai cek silang; sumber utama
 klik tetap kolom `klik` di tab Transaksi. (Tidak merujuk nama UMKM.)
-
-### Ringkasan (2 kolom: `metrik, nilai`)
-`omzet, 254061327` · `transaksi, 953` ·
-`pesanan, 1148` · `klik, 10703`
-= total periode sebelumnya (5 bulan), untuk badge delta KPI (+31% omzet dst).
-BUKAN total Sep: delta membandingkan jendela 5 bulan dengan 5 bulan
-sebelumnya, jadi baseline-nya harus seperiode. Angka CONTOH dari
-screenshot awal (sama dengan fallback yang selama ini dipakai sample.ts).
 
 ## Hasil verifikasi generator (dihitung ulang dari CSV yang ditulis)
 
@@ -118,7 +109,7 @@ screenshot awal (sama dengan fallback yang selama ini dipakai sample.ts).
 | Total transaksi | 2.082 | 2.082 | ✅ |
 | Total pesanan | 2.445 | 2.445 | ✅ |
 | Total klik | 21.397 | 21.397 | ✅ |
-| UMKM aktif | 42 | 42 | ✅ |
+| UMKM aktif | 70 | 70 | ✅ |
 | Total produk (acak deterministik) | 525 | 525 | ✅ |
 | Produk aktif (acak deterministik) | 497 (94,7%) | 497 | ✅ |
 | Repeat order (acak deterministik) | 575 (27,6%) | 346 | ✅ |

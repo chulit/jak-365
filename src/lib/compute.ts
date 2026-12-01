@@ -72,8 +72,10 @@ export interface Kpi {
   id: string
   title: string
   value: string
-  /** Laju perubahan vs periode sebelumnya (null = tidak ada delta). */
+  /** Laju perubahan vs jendela sebelumnya (null = tidak ada delta). */
   delta: number | null
+  /** Label jendela pembanding delta, mis. "vs Agu–Sep 2026" (null = tanpa delta). */
+  deltaLabel?: string | null
 }
 
 export interface MonthlyPoint {
@@ -257,6 +259,24 @@ export function targetTurunan(
   }
 }
 
+/**
+ * Jumlah produk per UMKM, dihitung dari tab Katalog (DINAMIS — bukan
+ * dari kolom master). Kunci: idUmkm, cadangan namaUmkm.
+ */
+export function katalogCounts(
+  katalog: Array<{ idUmkm: string; namaUmkm: string; statusVerifikasi: string }>,
+): Map<string, { total: number; aktif: number }> {
+  const map = new Map<string, { total: number; aktif: number }>()
+  katalog.forEach((p) => {
+    const key = p.idUmkm || p.namaUmkm
+    const e = map.get(key) ?? { total: 0, aktif: 0 }
+    e.total += 1
+    if (p.statusVerifikasi === 'Tayang') e.aktif += 1
+    map.set(key, e)
+  })
+  return map
+}
+
 /** Bobot evaluasi (docs/ALUR.md, total 100%): Katalog 20%, Kanal Aktif
  *  15%, Inquiry 15%, Transaksi 20%, Omzet 20%, Repeat Order 10%. */
 export const BOBOT = {
@@ -356,11 +376,11 @@ export interface UmkmDetail {
   /** false = UMKM ini tidak punya transaksi dalam jendela/filter aktif
    *  (angka penjualan 0, skor "—"); dialog menampilkan catatan. */
   hasTransaksi: boolean
-  /** null = master tidak punya data produk (tampil "—"). */
+  /** null = UMKM ini tidak punya produk di tab Katalog (tampil "—"). */
   jumlahProduk: number | null
-  /** null = master tidak punya data produk (tampil "—"). */
+  /** null = UMKM ini tidak punya produk di tab Katalog (tampil "—"). */
   produkAktif: number | null
-  /** null = master tidak punya data repeat (tampil "—"). */
+  /** null = UMKM ini belum ada transaksi (tampil "—"). */
   repeatTransaksi: number | null
   /** Data master TEI: nama pemilik usaha. */
   namaPemilik: string
@@ -473,12 +493,11 @@ export function computeUmkmDetail(data: DashboardData, filters: Filters, nama: s
 
   // Skor capaian per UMKM vs target individualnya (tab Target) —
   // berjangkar ke JENDELA EVALUASI Okt–Nov yang tetap (bukan jendela
-  // filter dialog): Omzet/Transaksi/Inquiry/Kanal memakai realisasi
-  // Okt–Nov; Katalog memakai total master (produkAktif /
-  // targetProdukAktif); Repeat memakai total master, diskalakan ke
-  // Okt–Nov dengan pangsa transaksi (sama seperti repeat agregat di
-  // computeDashboard). Target dicari lewat id_umkm dulu, nama sebagai
-  // cadangan (Sheet lama / baris tanpa ID).
+  // filter dialog): Omzet/Transaksi/Inquiry/Kanal/Repeat memakai
+  // realisasi Okt–Nov dari baris Transaksi; Katalog memakai jumlah
+  // produk UMKM itu di tab Katalog (DINAMIS, bukan kolom master).
+  // Target dicari lewat id_umkm dulu, nama sebagai cadangan
+  // (Sheet lama / baris tanpa ID).
   const fmtInt = (n: number): string => Math.round(n).toLocaleString('id-ID')
   const fmtRp = (n: number): string => `Rp ${fmtInt(n)}`
   const txEval = data.transactions.filter(
@@ -488,13 +507,12 @@ export function computeUmkmDetail(data: DashboardData, filters: Filters, nama: s
   const transaksiEval = sum(txEval.map((t) => t.transaksi))
   const inquiryEval = sum(txEval.map((t) => t.inquiry))
   const kanalAktif = new Set(txEval.map((t) => t.idKanal || t.kanal)).size
+  const katUmkm = katalogCounts(data.katalog).get(master.idUmkm || nama) ?? { total: 0, aktif: 0 }
+  const hasKatalog = katUmkm.total > 0
   const target = (master.idUmkm ? data.targets.find((t) => t.idUmkm === master.idUmkm) : undefined)
     ?? data.targets.find((t) => t.namaUmkm === nama)
-    ?? targetTurunan(master.idUmkm ?? '', nama, master.jumlahProduk, txEval)
-  const repeatWindow =
-    master.repeatTransaksi !== null && master.transaksi > 0 && transaksiEval > 0
-      ? Math.round(master.repeatTransaksi * (transaksiEval / master.transaksi))
-      : null
+    ?? targetTurunan(master.idUmkm ?? '', nama, katUmkm.total, txEval)
+  const repeatWindow = transaksiEval > 0 ? sum(txEval.map((t) => t.repeat ?? 0)) : null
   const skorRows: UmkmSkorRow[] = [
     {
       id: 'omzet', title: 'Omzet',
@@ -508,9 +526,9 @@ export function computeUmkmDetail(data: DashboardData, filters: Filters, nama: s
     },
     {
       id: 'katalog', title: 'Katalog',
-      skor: target && master.produkAktif !== null ? skorIndikator(master.produkAktif, target.targetProdukAktif) : null,
-      realisasi: master.produkAktif !== null ? `${fmtInt(master.produkAktif)} produk aktif` : '—',
-      target: target && master.produkAktif !== null ? `${fmtInt(target.targetProdukAktif)} produk` : '—',
+      skor: target && hasKatalog ? skorIndikator(katUmkm.aktif, target.targetProdukAktif) : null,
+      realisasi: hasKatalog ? `${fmtInt(katUmkm.aktif)} produk aktif` : '—',
+      target: target && hasKatalog ? `${fmtInt(target.targetProdukAktif)} produk` : '—',
     },
     {
       id: 'repeat', title: 'Repeat Order',
@@ -554,9 +572,14 @@ export function computeUmkmDetail(data: DashboardData, filters: Filters, nama: s
     avgOmzetPerTransaksi: transaksi > 0 ? omzet / transaksi : 0,
     share: totalOmzetFiltered > 0 ? omzet / totalOmzetFiltered : 0,
     hasTransaksi: tx.length > 0,
-    jumlahProduk: master.jumlahProduk,
-    produkAktif: master.produkAktif,
-    repeatTransaksi: master.repeatTransaksi,
+    // Profil: jumlah produk dari tab Katalog (null bila UMKM tidak
+    // punya produk di Katalog); repeat total Jul–Nov dari baris
+    // Transaksi UMKM itu (null bila belum ada transaksi).
+    jumlahProduk: hasKatalog ? katUmkm.total : null,
+    produkAktif: hasKatalog ? katUmkm.aktif : null,
+    repeatTransaksi: tx.length > 0
+      ? sum(data.transactions.filter((t) => t.namaUmkm === nama && matchesOtherFilters(t)).map((t) => t.repeat ?? 0))
+      : null,
     namaPemilik: master.namaPemilik,
     izinUsaha: master.izinUsaha,
     instagramWebsite: master.instagramWebsite,
@@ -640,12 +663,19 @@ function topUmkmRows(
 
 /**
  * Semua KPI dihitung dari data mentah — tidak ada angka KPI yang di-hardcode.
- * Delta vs periode sebelumnya: baseline periode sebelumnya diskalakan
- * proporsional dengan pangsa filter yang aktif (asumsi pertumbuhan merata
- * antar segmen; tanpa tab Ringkasan, baseline = angka di sample.ts).
+ * Delta vs jendela sebelumnya (DINAMIS, sejak 2026-12-02): jendela
+ * terpilih [startMonth, endMonth] dibandingkan dengan N bulan yang
+ * sama panjangnya tepat sebelum startMonth, dihitung dari tab
+ * Transaksi (filter mitra/kategori/wilayah berlaku untuk kedua
+ * jendela). Bila jendela sebelumnya tidak lengkap di data (mis.
+ * periode terpilih mulai Jul 2026 — data paling awal), delta = null.
+ * Jumlah produk dihitung dari tab Katalog; repeat dari kolom
+ * repeat_transaksi di Transaksi — bukan dari kolom master.
  */
 export function computeDashboard(data: DashboardData, filters: Filters): ComputedDashboard {
   const endIdx = Math.max(0, MONTHS.findIndex((m) => m.key === filters.endMonth))
+  const rawStartIdx = MONTHS.findIndex((m) => m.key === filters.startMonth)
+  const startIdx = rawStartIdx < 0 ? Math.max(0, endIdx - 1) : Math.min(rawStartIdx, endIdx)
   const monthsShown = MONTHS.slice(0, endIdx + 1)
 
   const tx = data.transactions.filter(
@@ -663,31 +693,41 @@ export function computeDashboard(data: DashboardData, filters: Filters): Compute
   )
 
   const umkmAktif = new Set(tx.map((t) => t.namaUmkm)).size
-  // Master TEI tidak punya data produk (kolom kosong = null) — dalam hal
-  // itu KPI Total Produk dan indikator katalog menampilkan "—", bukan 0.
-  const hasProdukData = master.some((u) => u.jumlahProduk !== null && u.produkAktif !== null)
-  const totalProduk = sum(master.map((u) => u.jumlahProduk ?? 0))
-  const produkAktif = sum(master.map((u) => u.produkAktif ?? 0))
+  // Jumlah produk dihitung dari tab Katalog (DINAMIS) — bila tab
+  // Katalog tidak terbaca / UMKM tidak punya produk, tampil "—".
+  const katMap = katalogCounts(data.katalog)
+  const katOf = (u: { idUmkm: string; namaUmkm: string }): { total: number; aktif: number } =>
+    katMap.get(u.idUmkm || u.namaUmkm) ?? { total: 0, aktif: 0 }
+  const hasProdukData = master.some((u) => katOf(u).total > 0)
+  const totalProduk = sum(master.map((u) => katOf(u).total))
+  const produkAktif = sum(master.map((u) => katOf(u).aktif))
   const klik = sum(tx.map((t) => t.klik))
   const pesanan = sum(tx.map((t) => t.pesanan))
   const transaksi = sum(tx.map((t) => t.transaksi))
   const omzet = sum(tx.map((t) => t.omzet))
 
-  // Total tanpa filter (untuk pangsa baseline delta)
-  const totalOmzetAll = sum(data.transactions.filter((t) => t.bulan <= filters.endMonth).map((t) => t.omzet))
-  const totalKlikAll = sum(data.transactions.filter((t) => t.bulan <= filters.endMonth).map((t) => t.klik))
-  const totalPesananAll = sum(data.transactions.filter((t) => t.bulan <= filters.endMonth).map((t) => t.pesanan))
-  const totalTransaksiAll = sum(data.transactions.filter((t) => t.bulan <= filters.endMonth).map((t) => t.transaksi))
-
-  const deltaVs = (current: number, totalAll: number, prevTotal: number): number | null => {
-    if (totalAll <= 0 || prevTotal <= 0 || current <= 0) return null
-    const prevFiltered = prevTotal * (current / totalAll)
-    return current / prevFiltered - 1
-  }
-  const deltaKlik = deltaVs(klik, totalKlikAll, data.previous.klik)
-  const deltaPesanan = deltaVs(pesanan, totalPesananAll, data.previous.pesanan)
-  const deltaTransaksi = deltaVs(transaksi, totalTransaksiAll, data.previous.transaksi)
-  const deltaOmzet = deltaVs(omzet, totalOmzetAll, data.previous.omzet)
+  // Delta vs jendela sebelumnya (DINAMIS): jendela terpilih
+  // [startMonth, endMonth] vs N bulan yang sama panjangnya tepat
+  // sebelum startMonth — keduanya dari Transaksi dengan filter yang
+  // sama. Bila jendela sebelumnya tidak lengkap di data (mis. periode
+  // terpilih mulai Jul 2026 — data paling awal), delta = null.
+  const windowLen = endIdx - startIdx + 1
+  const prevStartIdx = startIdx - windowLen
+  const prevMonths = prevStartIdx >= 0 ? MONTHS.slice(prevStartIdx, startIdx) : []
+  const inWindow = (t: { bulan: string }): boolean => t.bulan >= filters.startMonth && t.bulan <= filters.endMonth
+  const inPrevWindow = (t: { bulan: string }): boolean =>
+    prevMonths.length > 0 && t.bulan >= prevMonths[0].key && t.bulan <= prevMonths[prevMonths.length - 1].key
+  const deltaVs = (current: number, prev: number): number | null =>
+    prev > 0 && current > 0 ? current / prev - 1 : null
+  const winTx = tx.filter(inWindow)
+  const prevTx = tx.filter(inPrevWindow)
+  const deltaKlik = deltaVs(sum(winTx.map((t) => t.klik)), sum(prevTx.map((t) => t.klik)))
+  const deltaPesanan = deltaVs(sum(winTx.map((t) => t.pesanan)), sum(prevTx.map((t) => t.pesanan)))
+  const deltaTransaksi = deltaVs(sum(winTx.map((t) => t.transaksi)), sum(prevTx.map((t) => t.transaksi)))
+  const deltaOmzet = deltaVs(sum(winTx.map((t) => t.omzet)), sum(prevTx.map((t) => t.omzet)))
+  const deltaLabel = prevMonths.length > 0
+    ? `vs ${periodeLabel(prevMonths[0].key, prevMonths[prevMonths.length - 1].key)}`
+    : null
 
   const fmtInt = (n: number): string => Math.round(n).toLocaleString('id-ID')
   const fmtRp = (n: number): string => `Rp ${fmtInt(n)}`
@@ -695,18 +735,16 @@ export function computeDashboard(data: DashboardData, filters: Filters): Compute
   const kpis: Kpi[] = [
     { id: 'umkm', title: 'UMKM Aktif', value: fmtInt(umkmAktif), delta: null },
     { id: 'produk', title: 'Total Produk', value: hasProdukData ? fmtInt(totalProduk) : '—', delta: null },
-    { id: 'klik', title: 'Total Klik Link', value: fmtInt(klik), delta: deltaKlik },
-    { id: 'pesanan', title: 'Total Pesanan', value: fmtInt(pesanan), delta: deltaPesanan },
-    { id: 'transaksi', title: 'Total Transaksi', value: fmtInt(transaksi), delta: deltaTransaksi },
-    { id: 'omzet', title: 'Total Omzet', value: fmtRp(omzet), delta: deltaOmzet },
+    { id: 'klik', title: 'Total Klik Link', value: fmtInt(klik), delta: deltaKlik, deltaLabel },
+    { id: 'pesanan', title: 'Total Pesanan', value: fmtInt(pesanan), delta: deltaPesanan, deltaLabel },
+    { id: 'transaksi', title: 'Total Transaksi', value: fmtInt(transaksi), delta: deltaTransaksi, deltaLabel },
+    { id: 'omzet', title: 'Total Omzet', value: fmtRp(omzet), delta: deltaOmzet, deltaLabel },
   ]
 
   // Tren omzet: nilai berjalan sejak Jul 2026 (sudah terfilter
   // mitra/kategori/wilayah), tapi hanya bulan di dalam jendela periode
   // terpilih yang dirender — mis. Okt–Nov → 2 titik, Jul–Nov → 5 titik.
   // Titik terakhir (= bulan akhir periode) selalu sama dengan Total Omzet.
-  const rawStartIdx = MONTHS.findIndex((m) => m.key === filters.startMonth)
-  const startIdx = rawStartIdx < 0 ? Math.max(0, endIdx - 1) : Math.min(rawStartIdx, endIdx)
   const trendPoints: MonthlyPoint[] = monthsShown.slice(startIdx).map((m) => ({
     label: m.label,
     value: sum(tx.filter((t) => t.bulan <= m.key).map((t) => t.omzet)),
@@ -743,12 +781,11 @@ export function computeDashboard(data: DashboardData, filters: Filters): Compute
   // tidak punya data produk/repeat (kolom kosong = null di master TEI).
   const katalogPct = hasProdukData && totalProduk > 0 ? (produkAktif / totalProduk) * 100 : null
   const konversiPct = klikEval > 0 ? (transaksiEval / klikEval) * 100 : 0
-  // Repeat order: total repeat master yang terfilter, diskalakan dengan
-  // pangsa transaksi PERIODE EVALUASI (Okt–Nov).
-  const hasRepeatData = master.some((u) => u.repeatTransaksi !== null)
-  const repeatMaster = sum(master.map((u) => u.repeatTransaksi ?? 0))
-  const transaksiMaster = sum(master.map((u) => u.transaksi))
-  const repeatFiltered = hasRepeatData && transaksiMaster > 0 ? repeatMaster * (transaksiEval / transaksiMaster) : 0
+  // Repeat order (DINAMIS): jumlah kolom repeat_transaksi pada baris
+  // Transaksi dalam jendela evaluasi (Okt–Nov) — tanpa penskalaan
+  // dari master. Bila dataset tidak punya repeat sama sekali, "—".
+  const hasRepeatData = data.transactions.some((t) => (t.repeat ?? 0) > 0)
+  const repeatFiltered = sum(txEval.map((t) => t.repeat ?? 0))
   const repeatPct = hasRepeatData && transaksiEval > 0 ? (repeatFiltered / transaksiEval) * 100 : null
 
   // Target agregat = jumlah target UMKM yang terfilter (konversi memakai
@@ -774,7 +811,7 @@ export function computeDashboard(data: DashboardData, filters: Filters): Compute
       const eksplisit = (u.idUmkm ? targetByUmkm.get(u.idUmkm) : undefined) ?? targetByUmkm.get(u.namaUmkm)
       if (eksplisit) return eksplisit
       const key = u.idUmkm || u.namaUmkm
-      return targetTurunan(key, u.namaUmkm, u.jumlahProduk, txEvalByUmkm.get(key) ?? [])
+      return targetTurunan(key, u.namaUmkm, katOf(u).total, txEvalByUmkm.get(key) ?? [])
     })
     .filter((t): t is UmkmTarget => t !== undefined && t !== null)
   const hasTargetData = targetsFiltered.length > 0

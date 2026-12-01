@@ -1,11 +1,13 @@
 // write-sheet.mjs — menulis ulang semua tab Google Sheet dari
 // sheets-template/*.csv (sumber: scripts/generate-sheet-data.mjs).
-// Membuat dulu tab yang BELUM ADA (Mitra, Kanal, Katalog, Penugasan,
-// Ringkasan) — tab yang sudah ada dilewati (idempotent; dulu script
+// Membuat dulu tab yang BELUM ADA (Mitra, Kanal, Katalog, Penugasan)
+// — tab yang sudah ada dilewati (idempotent; dulu script
 // ini gagal bila tab sudah ada, diperbaiki 2026-11-26).
 // Lalu tiap tab: CLEAR seluruh extent lama, lalu UPDATE per chunk 150
 // baris dengan valueInputOption RAW (supaya "2026-07" tidak berubah
-// jadi "2026-7").
+// jadi "2026-7"). Tab Ringkasan DIHAPUS 2026-12-02 (delta KPI kini
+// dihitung dari jendela sebelumnya di Transaksi) — penghapusan tab
+// dilakukan sekali via batchUpdate deleteSheet, bukan oleh script ini.
 // Jalankan: node scripts/write-sheet.mjs
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -95,7 +97,7 @@ function existingTabs() {
 
 {
   const existing = existingTabs()
-  const missing = ['Mitra', 'Kanal', 'Katalog', 'Penugasan', 'Ringkasan'].filter((t) => !existing.has(t))
+  const missing = ['Mitra', 'Kanal', 'Katalog', 'Penugasan'].filter((t) => !existing.has(t))
   if (missing.length > 0) addSheets(missing)
   else console.log('Semua tab sudah ada — lewati pembuatan tab.')
 }
@@ -107,5 +109,4 @@ writeTab('Katalog', 'Katalog.csv')
 writeTab('Penugasan', 'Penugasan.csv')
 writeTab('Klik_Link', 'Klik_Link.csv')
 writeTab('Target', 'Target.csv')
-writeTab('Ringkasan', 'Ringkasan.csv')
 console.log('SELESAI — semua tab ditulis dari sheets-template/*.csv')

@@ -7,8 +7,10 @@ import Card from './ui/Card.vue'
 defineProps<{
   title: string
   value: string
-  /** Laju perubahan vs periode sebelumnya; null = tanpa delta. */
+  /** Laju perubahan vs jendela sebelumnya; null = tanpa delta. */
   delta: number | null
+  /** Label jendela pembanding delta, mis. "vs Agu–Sep 2026". */
+  deltaLabel?: string | null
   icon: LucideIcon
   /** Kelas warna latar ikon, mis. "bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400". */
   iconClass: string
@@ -34,7 +36,7 @@ defineProps<{
         <TrendingDown v-else class="size-3" />
         {{ formatDelta(delta) }}
       </Badge>
-      <span class="ml-1.5 text-xs text-slate-400">vs periode lalu</span>
+      <span class="ml-1.5 text-xs text-slate-400">{{ deltaLabel ?? 'vs periode lalu' }}</span>
     </div>
   </Card>
 </template>

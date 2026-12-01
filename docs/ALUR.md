@@ -94,13 +94,13 @@ modul lain dipelajari hanya untuk memahami alur/data yang masuk ke dashboard.
 | Kebutuhan rumus | Status di proyek ini |
 |---|---|
 | Realisasi (omzet, transaksi, pesanan, klik, produk) | Ada — dari tab Transaksi + UMKM. Catatan 2026-11-24: kolom `pesanan`/`omzet` dihapus dari tab UMKM (redundan — dashboard menghitung keduanya dari tab Transaksi). |
-| Repeat (jumlah transaksi berulang) | ADA — kolom `repeat_transaksi` terisi 2026-11-24 untuk 42 TEI (total 346) dan 2026-12-02 untuk 28 Ekspor (total 575 = 27,6%, angka contoh deterministik) |
+| Repeat (jumlah transaksi berulang) | ADA — kolom `repeat_transaksi` di Transaksi (total 575 = 27,6% dari 2.082; Okt–Nov 197, angka contoh deterministik — dibagikan per UMKM proporsional transaksi, lalu per bulan) |
 | Inquiry (jumlah) | ADA — kolom `jumlah_inquiry` di Transaksi (total 3.662; Okt–Nov 1.314, angka contoh deterministik) |
 | Kanal aktif per UMKM (jumlah kanal) | ADA — kolom `id_kanal` di Transaksi; rata-rata 2,97 kanal/UMKM (Okt–Nov) |
 | Target per UMKM per indikator | ADA — tab Target, 70 baris (semua UMKM; diperluas dari 42 TEI pada 2026-12-02 supaya target mengikuti jumlah UMKM); direbase ke Okt–Nov (Σ omzet Rp 168.402.842, transaksi 884, repeat 262, inquiry 1.583, kanal aktif 181). UMKM tanpa baris Target tetap dapat skor lewat **target turunan** di aplikasi: dihitung dari realisasi Okt–Nov-nya sendiri (×1,20; repeat 35%) |
-| T0 baseline | ADA — T0 = Sep, diturunkan dari baris Sep di Transaksi (Pertumbuhan −11%); tab Ringkasan diisi total periode sebelumnya (5 bulan) untuk delta KPI |
+| T0 baseline | ADA — T0 = Sep, diturunkan dari baris Sep di Transaksi (Pertumbuhan −11%). Delta KPI (sejak 2026-12-02): jendela terpilih vs jendela sama panjang tepat sebelumnya, dihitung dari Transaksi — tab Ringkasan (total periode sebelumnya) dihapus 2026-12-02 |
 | Rubrik kesiapan katalog | BELUM — butuh data checklist per UMKM |
-| Skor terbobot + status (mis. 88 "Sangat Baik") | ADA — 2026-12-02: Skor Kinerja terbobot agregat 87 "Sangat Baik" (Katalog 95, Kanal 100, Inquiry 83, Transaksi 83, Omzet 83, Repeat 78); per UMKM di dialog detail |
+| Skor terbobot + status (mis. 88 "Sangat Baik") | ADA — 2026-12-02: Skor Kinerja terbobot agregat 87 "Sangat Baik" (Katalog 95, Kanal 100, Inquiry 83, Transaksi 83, Omzet 83, Repeat 75); per UMKM di dialog detail |
 
 ## Model data — ID unik (keputusan user 2026-11-24)
 
@@ -129,12 +129,14 @@ modul lain dipelajari hanya untuk memahami alur/data yang masuk ke dashboard.
   `jumlah_produk` (total 525). Bila deskripsi tidak menyebut produk
   spesifik, nama generik dari kategori — bisa dikoreksi belakangan.
 - **T0 baseline (keputusan user 2026-11-24)**: Sep sebagai T0, dari
-  data (Pertumbuhan = (Nov − Sep)/Sep, −25% setelah 28 Ekspor masuk
-  Nov 2026). Per-UMKM T0
+  data (Pertumbuhan = (Nov − Sep)/Sep, −11% per 2026-11-30). Per-UMKM T0
   diturunkan dari baris Sep di Transaksi (tidak perlu kolom baru).
-  Ringkasan diisi total periode SEBELUMNYA (5 bulan) untuk delta KPI —
-  BUKAN total Sep: delta membandingkan jendela 5 bulan dengan 5 bulan
-  sebelumnya, jadi baseline Sep (1 bulan) akan membuat delta +587%.
+  Delta KPI (sejak 2026-12-02): jendela terpilih vs jendela sama
+  panjang tepat sebelumnya, dihitung dari Transaksi — tab Ringkasan
+  (total periode sebelumnya, 5 bulan) dihapus karena delta tidak
+  lagi memakai baseline yang tersimpan. (Alasan lama memakai
+  Ringkasan, bukan Sep: Sep hanya 1 bulan, jadi delta 5 bulan vs
+  1 bulan akan jadi +587%.)
 - **Mitra + Penugasan (keputusan user 2026-11-24)**: keduanya tab
   sendiri — Mitra 6 baris (`id_mitra`, nama, jenis, kanal, status;
   PIC/kontak/email/dokumen/catatan kolomnya ada tapi kosong), Penugasan

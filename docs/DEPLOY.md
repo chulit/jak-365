@@ -290,7 +290,7 @@ contoh dan footer menulis "Data contoh".
 | `src/lib/sheets.ts` | Membaca Sheet lewat gviz CSV (`sheetIdFromEnv()` membaca `VITE_SHEET_ID`) |
 | `src/data/sample.ts` | Data contoh — hanya dipakai kalau tidak ada ID Sheet |
 | `scripts/generate-sheet-data.mjs` | Generator data: satu-satunya sumber kebenaran untuk CSV + data contoh |
-| `scripts/write-sheet.mjs` | Menulis ulang ke-9 tab Sheet dari `sheets-template/*.csv` |
+| `scripts/write-sheet.mjs` | Menulis ulang ke-8 tab Sheet dari `sheets-template/*.csv` |
 | `scripts/verify-formulas.mjs` | Menguji rumus terhadap Sheet live (97 pemeriksaan: jalankan `node scripts/verify-formulas.mjs`, keluar 0 bila semua cocok) |
 | `sheets-template/*.csv` | Salinan lokal tiap tab Sheet (dipakai generator + verifikasi) |
 | `.env` / `.env.example` | ID Sheet (`.env` tidak masuk Git) |

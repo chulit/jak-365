@@ -22,13 +22,17 @@ export interface Transaction {
   klik: number
   /** Jumlah inquiry (corong: inquiry ≥ pesanan). */
   inquiry: number
+  /** Jumlah transaksi repeat pada baris ini (≤ transaksi) — sumber
+   *  hitungan indikator Repeat Order (sejak 2026-12-02; sebelumnya
+   *  repeat dibaca dari kolom master UMKM). */
+  repeat: number
 }
 
 /**
- * Satu baris master UMKM — 42 peserta TEI 2026 (Trade Expo Indonesia,
- * 14–18 Okt 2026, ICE BSD). Kolom jumlahProduk / produkAktif /
- * repeatTransaksi berisi angka acak deterministik (bukan data TEI);
- * null = kolom kosong di Sheet (dashboard menampilkan "—").
+ * Satu baris master UMKM — 70 UMKM (42 peserta TEI 2026 + 28 peserta
+ * Pendampingan Ekspor 2026). Sejak 2026-12-02 tab UMKM hanya berisi
+ * identitas + atribut master: jumlah produk dihitung dari tab Katalog,
+ * total transaksi dan repeat dihitung dari tab Transaksi.
  */
 export interface UmkmMaster {
   /** ID unik UMKM (UMKM-001…) — kunci sambung antar-tab. */
@@ -42,14 +46,6 @@ export interface UmkmMaster {
   wilayah: string
   /** Mitra pemasaran utama UMKM ini (diturunkan dari transaksi bila tab tidak membawanya) */
   mitra: string
-  /** null = tidak ada data produk di master */
-  jumlahProduk: number | null
-  /** null = tidak ada data produk di master */
-  produkAktif: number | null
-  /** Total Jul–Nov 2026 (harus = jumlah baris UMKM itu di Transaksi) */
-  transaksi: number
-  /** null = tidak ada data repeat di master */
-  repeatTransaksi: number | null
   /** Nama pemilik usaha (data master TEI) */
   namaPemilik: string
   /** Izin usaha yang dimiliki (data master TEI) */
@@ -135,18 +131,9 @@ export interface Penugasan {
   status: string
 }
 
-/** Total periode sebelumnya — dipakai menghitung badge delta KPI. */
-export interface PreviousTotals {
-  omzet: number
-  transaksi: number
-  pesanan: number
-  klik: number
-}
-
 export interface DashboardData {
   transactions: Transaction[]
   umkm: UmkmMaster[]
-  previous: PreviousTotals
   /** Target per UMKM (tab Target); kosong = belum ada target. */
   targets: UmkmTarget[]
   /** Pesan error bila tab Target gagal dibaca (fetch gagal / tab kosong);

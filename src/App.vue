@@ -163,6 +163,7 @@ onMounted(() => {
             :title="kpi.title"
             :value="kpi.value"
             :delta="kpi.delta"
+            :delta-label="kpi.deltaLabel ?? null"
             :icon="KPI_META[kpi.id]?.icon ?? Package"
             :icon-class="KPI_META[kpi.id]?.iconClass ?? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
           />
