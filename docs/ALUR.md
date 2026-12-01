@@ -75,8 +75,12 @@ modul lain dipelajari hanya untuk memahami alur/data yang masuk ke dashboard.
   karena target ditetapkan untuk periode itu. KPI, Tren, dan angka
   transaksi/omzet dialog tetap mengikuti filter periode. Seksi skor
   menampilkan label "Periode evaluasi Okt–Nov" beserta penjelasannya.
-- Σ target setelah rebase: omzet Rp 91.800.982, transaksi 481,
-  produk aktif 525, repeat 140, konversi rata-rata 13,0%.
+- Σ target setelah rebase (70 UMKM, 2026-12-02): omzet Rp 168.402.842,
+  transaksi 884, produk aktif 525, repeat 262, inquiry 1.583, kanal
+  aktif 181, konversi rata-rata 12,9%. UMKM tanpa baris Target
+  mendapat target turunan dari realisasi Okt–Nov-nya sendiri
+  (omzet/transaksi/inquiry × 1,20; repeat = transaksi Okt–Nov × 0,35;
+  kanal aktif = 3; konversi = 13,0%).
 
 ### Aturan repeat order (dari keterangan dokumen)
 
@@ -90,20 +94,20 @@ modul lain dipelajari hanya untuk memahami alur/data yang masuk ke dashboard.
 | Kebutuhan rumus | Status di proyek ini |
 |---|---|
 | Realisasi (omzet, transaksi, pesanan, klik, produk) | Ada — dari tab Transaksi + UMKM. Catatan 2026-11-24: kolom `pesanan`/`omzet` dihapus dari tab UMKM (redundan — dashboard menghitung keduanya dari tab Transaksi). |
-| Repeat (jumlah transaksi berulang) | ADA — kolom `repeat_transaksi` terisi 2026-11-24 (total 346 = 17,2%, angka contoh deterministik) |
-| Inquiry (jumlah) | ADA — kolom `jumlah_inquiry` di Transaksi (total 3.592; Okt–Nov 1.244, angka contoh deterministik) |
+| Repeat (jumlah transaksi berulang) | ADA — kolom `repeat_transaksi` terisi 2026-11-24 untuk 42 TEI (total 346) dan 2026-12-02 untuk 28 Ekspor (total 575 = 27,6%, angka contoh deterministik) |
+| Inquiry (jumlah) | ADA — kolom `jumlah_inquiry` di Transaksi (total 3.662; Okt–Nov 1.314, angka contoh deterministik) |
 | Kanal aktif per UMKM (jumlah kanal) | ADA — kolom `id_kanal` di Transaksi; rata-rata 2,97 kanal/UMKM (Okt–Nov) |
-| Target per UMKM per indikator | ADA — tab Target, 42 baris; direbase ke Okt–Nov 2026-11-24 (Σ omzet Rp 91.800.982, transaksi 481, repeat 140, inquiry 881, kanal aktif 106) |
-| T0 baseline | ADA — T0 = Sep, diturunkan dari baris Sep di Transaksi (Pertumbuhan −26%); tab Ringkasan diisi total periode sebelumnya (5 bulan) untuk delta KPI |
+| Target per UMKM per indikator | ADA — tab Target, 70 baris (semua UMKM; diperluas dari 42 TEI pada 2026-12-02 supaya target mengikuti jumlah UMKM); direbase ke Okt–Nov (Σ omzet Rp 168.402.842, transaksi 884, repeat 262, inquiry 1.583, kanal aktif 181). UMKM tanpa baris Target tetap dapat skor lewat **target turunan** di aplikasi: dihitung dari realisasi Okt–Nov-nya sendiri (×1,20; repeat 35%) |
+| T0 baseline | ADA — T0 = Sep, diturunkan dari baris Sep di Transaksi (Pertumbuhan −11%); tab Ringkasan diisi total periode sebelumnya (5 bulan) untuk delta KPI |
 | Rubrik kesiapan katalog | BELUM — butuh data checklist per UMKM |
-| Skor terbobot + status (mis. 88 "Sangat Baik") | ADA — 2026-11-24: Skor Kinerja terbobot agregat 88 "Sangat Baik" (Katalog 95, Kanal 100, Inquiry 83, Transaksi 83, Omzet 83, Repeat 82); per UMKM di dialog detail |
+| Skor terbobot + status (mis. 88 "Sangat Baik") | ADA — 2026-12-02: Skor Kinerja terbobot agregat 87 "Sangat Baik" (Katalog 95, Kanal 100, Inquiry 83, Transaksi 83, Omzet 83, Repeat 78); per UMKM di dialog detail |
 
 ## Model data — ID unik (keputusan user 2026-11-24)
 
 - Master data punya ID unik; antar-tab disambung pakai ID, bukan nama.
   Nama (`nama_umkm`, `nama_mitra`, …) tetap ada sebagai label supaya Sheet
   tetap bisa dibaca, tapi join di dashboard memakai ID.
-- `id_umkm`: `UMKM-001` … `UMKM-042`. `kode_peserta` (`JP-xxxxxxxx`,
+- `id_umkm`: `UMKM-001` … `UMKM-070`. `kode_peserta` (`JP-xxxxxxxx`,
   format mockup) kolom terpisah di tab UMKM.
 - `id_mitra`: `MTR-001` … `MTR-006` (format mockup).
 - `id_produk`: `PRD-001` … (Katalog; jumlah = jumlah_produk).

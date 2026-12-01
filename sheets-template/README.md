@@ -121,20 +121,20 @@ screenshot awal (sama dengan fallback yang selama ini dipakai sample.ts).
 | UMKM aktif | 42 | 42 | ✅ |
 | Total produk (acak deterministik) | 525 | 525 | ✅ |
 | Produk aktif (acak deterministik) | 497 (94,7%) | 497 | ✅ |
-| Repeat order (acak deterministik) | 346 (16,6%) | 346 | ✅ |
+| Repeat order (acak deterministik) | 575 (27,6%) | 346 | ✅ |
 | Total inquiry (CONTOH deterministik) | 3.662 | 3.662 | ✅ |
 | Inquiry Okt–Nov 2026 | 1.314 | 1.314 | ✅ |
 | Rata-rata kanal aktif per UMKM (Okt–Nov) | 2,97 kanal | 2,97 kanal | ✅ |
 | Katalog: produk | 525 | 525 | ✅ |
 | Katalog: Tayang | 497 | 497 | ✅ |
 | Penugasan | 70 | 42 | ✅ |
-| Σ target omzet | Rp 100.474.408 | Rp 100.474.408 | ✅ |
-| Σ target transaksi | 532 | 532 | ✅ |
+| Σ target omzet | Rp 168.402.842 | Rp 168.402.842 | ✅ |
+| Σ target transaksi | 884 | 884 | ✅ |
 | Σ target produk aktif | 525 | 525 | ✅ |
-| Σ target repeat | 158 | 158 | ✅ |
-| Σ target inquiry | 934 | 934 | ✅ |
-| Σ target kanal aktif | 106 | 106 | ✅ |
-| Rata-rata target konversi | 13,0% | 13,0% | ✅ |
+| Σ target repeat | 262 | 262 | ✅ |
+| Σ target inquiry | 1.583 | 1.583 | ✅ |
+| Σ target kanal aktif | 181 | 181 | ✅ |
+| Rata-rata target konversi | 12,9% | 12,9% | ✅ |
 | Omzet Jul 2026 | Rp 136.761.925 | Rp 136.761.925 | ✅ |
 | Omzet Agu 2026 | Rp 71.616.960 | Rp 71.616.960 | ✅ |
 | Omzet Sep 2026 | Rp 48.450.115 | Rp 48.450.115 | ✅ |

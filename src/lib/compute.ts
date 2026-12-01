@@ -218,6 +218,45 @@ export function skorIndikator(realisasi: number, target: number): number | null 
   return Math.min(100, Math.round((realisasi / target) * 100))
 }
 
+/**
+ * Target turunan (DINAMIS) untuk UMKM yang belum punya baris di tab
+ * Target. Dihitung langsung dari realisasi Okt–Nov UMKM itu sendiri
+ * dengan aturan rebase yang sama seperti generator (docs/ALUR.md):
+ * omzet/transaksi/inquiry = realisasi × 1,20 (titik tengah pita
+ * 1,15–1,25); repeat = transaksi Okt–Nov × 0,35; produk aktif =
+ * jumlah produk (0 bila UMKM tidak punya katalog); kanal aktif = 3;
+ * konversi = 13,0%.
+ *
+ * Dipakai sebagai JATUHAN (fallback) — target eksplisit di tab Target
+ * selalu menang. Dengan ini UMKM baru di master otomatis punya skor
+ * tanpa menunggu tab Target diregenerasi; dashboard tidak pernah
+ * menampilkan "—" hanya karena baris targetnya belum ada.
+ * Mengembalikan null bila UMKM tidak punya transaksi Okt–Nov (tidak
+ * ada dasar untuk menurunkan target).
+ */
+export function targetTurunan(
+  idUmkm: string,
+  namaUmkm: string,
+  jumlahProduk: number | null,
+  txEvalUmkm: Array<{ omzet: number; transaksi: number; inquiry: number }>,
+): UmkmTarget | null {
+  const omzet = sum(txEvalUmkm.map((t) => t.omzet))
+  const transaksi = sum(txEvalUmkm.map((t) => t.transaksi))
+  const inquiry = sum(txEvalUmkm.map((t) => t.inquiry))
+  if (transaksi <= 0) return null
+  return {
+    idUmkm,
+    namaUmkm,
+    targetOmzet: Math.round(omzet * 1.2),
+    targetTransaksi: Math.round(transaksi * 1.2),
+    targetProdukAktif: jumlahProduk ?? 0,
+    targetKonversi: 13,
+    targetRepeat: Math.max(1, Math.round(transaksi * 0.35)),
+    targetInquiry: Math.round(inquiry * 1.2),
+    targetKanalAktif: 3,
+  }
+}
+
 /** Bobot evaluasi (docs/ALUR.md, total 100%): Katalog 20%, Kanal Aktif
  *  15%, Inquiry 15%, Transaksi 20%, Omzet 20%, Repeat Order 10%. */
 export const BOBOT = {
@@ -451,6 +490,7 @@ export function computeUmkmDetail(data: DashboardData, filters: Filters, nama: s
   const kanalAktif = new Set(txEval.map((t) => t.idKanal || t.kanal)).size
   const target = (master.idUmkm ? data.targets.find((t) => t.idUmkm === master.idUmkm) : undefined)
     ?? data.targets.find((t) => t.namaUmkm === nama)
+    ?? targetTurunan(master.idUmkm ?? '', nama, master.jumlahProduk, txEval)
   const repeatWindow =
     master.repeatTransaksi !== null && master.transaksi > 0 && transaksiEval > 0
       ? Math.round(master.repeatTransaksi * (transaksiEval / master.transaksi))
@@ -470,7 +510,7 @@ export function computeUmkmDetail(data: DashboardData, filters: Filters, nama: s
       id: 'katalog', title: 'Katalog',
       skor: target && master.produkAktif !== null ? skorIndikator(master.produkAktif, target.targetProdukAktif) : null,
       realisasi: master.produkAktif !== null ? `${fmtInt(master.produkAktif)} produk aktif` : '—',
-      target: target ? `${fmtInt(target.targetProdukAktif)} produk` : '—',
+      target: target && master.produkAktif !== null ? `${fmtInt(target.targetProdukAktif)} produk` : '—',
     },
     {
       id: 'repeat', title: 'Repeat Order',
@@ -719,9 +759,24 @@ export function computeDashboard(data: DashboardData, filters: Filters): Compute
     if (t.idUmkm) targetByUmkm.set(t.idUmkm, t)
     targetByUmkm.set(t.namaUmkm, t)
   })
+  // UMKM tanpa baris Target mendapat target turunan (dinamis) dari
+  // realisasi Okt–Nov-nya sendiri — lihat targetTurunan(). Jadi skor
+  // selalu mengikuti jumlah UMKM di master, bukan jumlah baris Target.
+  const txEvalByUmkm = new Map<string, typeof txEval>()
+  txEval.forEach((t) => {
+    const key = t.idUmkm || t.namaUmkm
+    const arr = txEvalByUmkm.get(key) ?? []
+    arr.push(t)
+    txEvalByUmkm.set(key, arr)
+  })
   const targetsFiltered: UmkmTarget[] = master
-    .map((u) => (u.idUmkm ? targetByUmkm.get(u.idUmkm) : undefined) ?? targetByUmkm.get(u.namaUmkm))
-    .filter((t): t is UmkmTarget => t !== undefined)
+    .map((u) => {
+      const eksplisit = (u.idUmkm ? targetByUmkm.get(u.idUmkm) : undefined) ?? targetByUmkm.get(u.namaUmkm)
+      if (eksplisit) return eksplisit
+      const key = u.idUmkm || u.namaUmkm
+      return targetTurunan(key, u.namaUmkm, u.jumlahProduk, txEvalByUmkm.get(key) ?? [])
+    })
+    .filter((t): t is UmkmTarget => t !== undefined && t !== null)
   const hasTargetData = targetsFiltered.length > 0
   const targetProdukAktif = sum(targetsFiltered.map((t) => t.targetProdukAktif))
   const targetKonversiAvg = hasTargetData

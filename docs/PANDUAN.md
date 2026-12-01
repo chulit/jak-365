@@ -7,7 +7,7 @@ Trade Expo Indonesia (TEI) 2026 dan 28 peserta Pendampingan Ekspor 2026;
 
 Dokumen ini menjelaskan cara membaca setiap angka di dashboard dan dari
 mana angka itu berasal. Semua angka di sini merujuk pada data yang sedang
-live saat dokumen ini ditulis (2026-11-30).
+live saat dokumen ini ditulis (2026-12-02).
 
 ## Daftar Isi
 
@@ -64,7 +64,7 @@ Kanal Aktif, dan skor terbobot.
 | Total Klik Link | 21.397 |
 | Total Inquiry | 3.662 (Okt–Nov: 1.314) |
 | Total Produk / Produk Aktif | 525 / 497 |
-| Repeat Order | 346 (16,6%) |
+| Repeat Order | 575 (27,6%) |
 
 Omzet per bulan: Jul Rp 227.961.925 · Agu Rp 119.416.960 ·
 Sep Rp 80.850.115 · Okt Rp 67.474.000 · Nov Rp 72.320.341.
@@ -156,12 +156,12 @@ Delapan indikator (nilai agregat saat ini):
 | Indikator | Realisasi (Okt–Nov) | Target | Skor | Bobot |
 |---|---|---|---|---|
 | Produktivitas Katalog (Produk Aktif) | 497 / 525 produk | 525 | 95 | 20% |
-| Kanal Aktif (Kanal Pemasaran) | 2,97 kanal/UMKM | 2,52 | 100 | 15% |
-| Inquiry (Permintaan Masuk) | 1.314 | 934 | 100 | 15% |
-| Transaksi (Periode Evaluasi) | 737 | 532 | 100 | 20% |
-| Omzet (Periode Evaluasi) | Rp 139.794.341 | Rp 100.474.408 | 100 | 20% |
-| Konversi (Klik → Transaksi) | 10,2% (737/7.260) | 13,0% | 78 | — |
-| Repeat Order | 122 | 158 | 78 | 10% |
+| Kanal Aktif (Kanal Pemasaran) | 2,97 kanal/UMKM | 2,59 | 100 | 15% |
+| Inquiry (Permintaan Masuk) | 1.314 | 1.583 | 83 | 15% |
+| Transaksi (Periode Evaluasi) | 737 | 884 | 83 | 20% |
+| Omzet (Periode Evaluasi) | Rp 139.794.341 | Rp 168.402.842 | 83 | 20% |
+| Konversi (Klik → Transaksi) | 10,2% (737/7.260) | 12,9% | 79 | — |
+| Repeat Order | 204 | 262 | 78 | 10% |
 | Pertumbuhan Omzet | −11% (Nov vs Sep) | — | — | — |
 
 **Dua hal yang tidak ikut filter periode:**
@@ -179,13 +179,22 @@ Delapan indikator (nilai agregat saat ini):
 (Katalog 20% + Kanal 15% + Inquiry 15% + Transaksi 20% + Omzet 20% +
 Repeat 10%):
 
-> **97 — "Sangat Baik"**
+> **87 — "Sangat Baik"**
 
 Status: ≥85 Sangat Baik · ≥70 Baik · ≥55 Cukup · di bawah itu Kurang.
 Konversi dan Pertumbuhan tidak masuk ke Skor Kinerja — Konversi hanya
 indikator pendukung, Pertumbuhan tidak punya target.
 Kalau satu saja dari keenam komponen tidak punya skor (mis. tab Target
 gagal dibaca), Skor Kinerja menampilkan "—", bukan skor parsial.
+
+**Target itu dinamis — mengikuti jumlah UMKM.** Tab `Target` kini
+berisi 70 baris (satu per UMKM), bukan 42 lagi. Dan kalau suatu saat
+ada UMKM baru di master yang belum punya baris Target, dashboard
+tidak menampilkan "—": targetnya **diturunkan otomatis** dari
+realisasi Okt–Nov UMKM itu sendiri (omzet/transaksi/inquiry =
+realisasi × 1,20; repeat = transaksi Okt–Nov × 35%; kanal aktif = 3;
+konversi = 13,0%). Target yang ditulis eksplisit di tab `Target`
+selalu menang — turunan hanya dipakai bila barisnya tidak ada.
 
 ## 7. Top 5 UMKM (tabel kanan bawah)
 
@@ -206,8 +215,11 @@ UMKM itu:
 
 - **Profil Usaha** — pemilik, program yang diikuti, perusahaan (bila
   diketahui), izin usaha, Instagram/website, dan penjelasan produk
-  (dari master UMKM). UMKM Ekspor (28) belum punya baris Target, jadi
-  dialognya menampilkan angka penjualan nyata tapi skornya "—".
+  (dari master UMKM). Ke-70 UMKM kini punya baris Target, jadi
+  dialognya menampilkan skor untuk omzet, transaksi, inquiry, kanal,
+  dan repeat. Pengecualian: katalog tetap "—" untuk 28 Ekspor karena
+  mereka tidak punya produk di Katalog — dan Skor Kinerja di dialog
+  mereka tetap "—" karena butuh keenam komponen.
 - **Skor Capaian (vs Target)** — 6 skor indikator UMKM itu beserta
   realisasi vs targetnya, dan Skor Kinerja UMKM itu.
 - **Grafik + tabel bulanan/mingguan** — mengikuti filter periode dan
@@ -221,7 +233,7 @@ UMKM itu:
 
 1. **Tidak semua angka adalah hasil ukur lapangan.**
    `jumlah_produk` / `produk_aktif` (525/497), `repeat_transaksi`
-   (346), `jumlah_inquiry` (3.662), dan semua target adalah **angka
+   (575), `jumlah_inquiry` (3.662), dan semua target adalah **angka
    contoh deterministik** — dibuat dengan rumus yang bisa diulang dari
    generator data, bukan dicatat dari lapangan. Yang murni dari
    pencatatan adalah omzet, transaksi, pesanan, dan klik per UMKM
@@ -238,6 +250,16 @@ UMKM itu:
 5. **Tidak ada data contoh cadangan.** Kalau Sheet tidak bisa dibaca,
    dashboard tidak menampilkan angka pengganti — hanya banner merah
    dan "—".
+6. **Apa yang dinamis, apa yang tersimpan.** Semua angka yang
+   dihitung dari tab `Transaksi` / `Klik_Link` / `UMKM` — KPI, tren,
+   Top 5, mitra, dialog, semua skor — dihitung ulang dari Sheet
+   setiap kali halaman dibuka; ubah Sheet, dashboard ikut berubah.
+   Yang tersimpan di Sheet dan hanya berubah bila tab-nya diubah:
+   isi tab `Target` (tapi UMKM tanpa baris Target tetap dapat skor
+   lewat target turunan, lihat bagian 6), tab `Ringkasan` (total
+   periode sebelumnya — memang harus beku, karena itu pembanding
+   delta), dan angka contoh di master (jumlah produk, repeat,
+   inquiry).
 
 ## 9. Cara memperbarui data
 
@@ -261,11 +283,11 @@ atau menjalankan apa pun.
 2. **Donut mitra.** Jumlahkan keenam mitra — harus 568.023.341.
    Persennya juga bisa dicek: Tokopedia 161.772.526 / 568.023.341
    = 28,5%.
-3. **Skor Kinerja 97.** Hitung dari keenam skor di bawahnya:
-   95×20% + 100×15% + 100×15% + 100×20% + 100×20% + 78×10% = 97.
+3. **Skor Kinerja 87.** Hitung dari keenam skor di bawahnya:
+   95×20% + 100×15% + 83×15% + 83×20% + 83×20% + 78×10% = 87.
    Kalau satu skor berubah, totalnya harus ikut berubah.
 4. **Konversi.** 737 / 7.260 = 10,2% (Okt–Nov, angka ini ada di
-   indikator), skornya 78 = 10,2 / 13,0 × 100.
+   indikator), skornya 79 = 10,2 / 12,9 × 100.
 5. **Dialog UMKM.** Buka Chipsychips — tiap baris skor menampilkan
    realisasi dan targetnya, jadi tinggal hitung pakai kalkulator:
    realisasi / target × 100, maksimal 100. Skor Kinerja di dialog
@@ -283,4 +305,4 @@ Ringkasan). Dua itu tetap harus dilihat di Sheet.
 
 ---
 
-*Terakhir diperbarui: 2026-11-30. Dashboard: https://chulit.github.io/jak-365/*
+*Terakhir diperbarui: 2026-12-02. Dashboard: https://chulit.github.io/jak-365/*

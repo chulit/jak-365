@@ -226,7 +226,7 @@ check('Kanal (data)', tabs.Kanal.length - 1, 26)
 check('Katalog (data)', tabs.Katalog.length - 1, 525)
 check('Penugasan (data)', tabs.Penugasan.length - 1, 70)
 check('Klik_Link (data)', tabs.Klik_Link.length - 1, 30)
-check('Target (data)', tabs.Target.length - 1, 42)
+check('Target (data)', tabs.Target.length - 1, 70)
 check('Ringkasan (data)', tabs.Ringkasan.length - 1, 4)
 
 // B. Total (aplikasi vs hitung ulang vs harapan)
@@ -276,7 +276,7 @@ const trxMaster = sum(data.umkm.map((u) => u.transaksi))
 // repeatEval yang dibulatkan.
 const repeatFloat = repMaster * (indEval.transaksi / trxMaster)
 const repeatEval = Math.round(repeatFloat)
-check('Repeat Okt–Nov (diskalakan)', repeatEval, 122)
+check('Repeat Okt–Nov (diskalakan)', repeatEval, 204)
 check('Konversi Okt–Nov', indEval.transaksi / indEval.klik * 100, 10.15, 0.05)
 
 // E. Skor komponen + Skor Kinerja
@@ -292,14 +292,14 @@ const indSkor = {
   konversi: skor(indEval.transaksi / indEval.klik * 100, sum(data.targets.map((t) => t.targetKonversi)) / data.targets.length),
 }
 const appSkor = Object.fromEntries(app.indikator.map((i) => [i.id, i.skor]))
-for (const [id, harapan] of [['katalog', 95], ['kanal', 100], ['inquiry', 100], ['transaksi', 100], ['omzet', 100], ['repeat', 78], ['konversi', 78]]) {
+for (const [id, harapan] of [['katalog', 95], ['kanal', 100], ['inquiry', 83], ['transaksi', 83], ['omzet', 83], ['repeat', 78], ['konversi', 79]]) {
   check(`Skor ${id} (aplikasi)`, appSkor[id], indSkor[id])
   check(`Skor ${id} = ${harapan}`, indSkor[id], harapan)
 }
 const bobot = { katalog: 0.2, kanal: 0.15, inquiry: 0.15, transaksi: 0.2, omzet: 0.2, repeat: 0.1 }
 const indTerbobot = Math.round(Object.entries(bobot).reduce((a, [k, w]) => a + w * indSkor[k], 0))
 check('Skor Kinerja terbobot (aplikasi)', app.skorKinerja.skor, indTerbobot)
-check('Skor Kinerja = 97 Sangat Baik', indTerbobot, 97)
+check('Skor Kinerja = 87 Sangat Baik', indTerbobot, 87)
 check('Status Skor Kinerja', app.skorKinerja.status, 'Sangat Baik')
 const pertumbuhan = (72320341 - 80850115) / 80850115 * 100
 check('Pertumbuhan (Nov vs Sep)', pertumbuhan, -10.55, 0.1)
@@ -373,7 +373,7 @@ check('Transaksi id_kanal tak dikenal', tx.filter((t) => t.idKanal && !kanalIds.
 check('Katalog id_umkm tak dikenal', data.katalog.filter((p) => p.idUmkm && !umkmIds.has(p.idUmkm)).length, 0)
 check('Baris inquiry < pesanan', tx.filter((t) => t.inquiry < t.pesanan).length, 0)
 check('Tab Target terbaca (targetsError null)', data.targetsError, null)
-check('Jumlah target', data.targets.length, 42)
+check('Jumlah target', data.targets.length, 70)
 
 // J. Semua 70 UMKM kini bertransaksi + dialog Miumosa (angka nyata)
 section('J. Semua 70 UMKM bertransaksi')
@@ -389,8 +389,34 @@ check('Dialog Miumosa transaksi 9', miumosa?.transaksi, 9)
 check('Dialog Miumosa program', miumosa?.program, 'Pendampingan Ekspor 2026')
 check('Dialog Miumosa perusahaan', miumosa?.namaPerusahaan, 'PT. Miumosa Artha Mandiri')
 check('Dialog Miumosa peringkat 44–70', miumosa !== null && miumosa.rank >= 44 && miumosa.rank <= 70, true)
-check('Dialog Miumosa skor semua —', miumosa?.skorRows?.every((r) => r.skor === null) ?? false, true)
+// Sejak 2026-12-02 Miumosa (Ekspor) punya baris Target: 5 dari 6 skor
+// terisi; hanya katalog yang tetap "—" (tidak punya produk). Skor
+// Kinerja dialog tetap "—" karena skorTerbobot butuh keenam komponen.
+check('Dialog Miumosa skor katalog —', miumosa?.skorRows?.find((r) => r.id === 'katalog')?.skor ?? null, null)
+check('Dialog Miumosa 5 skor lain terisi', miumosa?.skorRows?.filter((r) => r.id !== 'katalog').every((r) => r.skor !== null) ?? false, true)
 check('Dialog Miumosa Skor Kinerja —', miumosa?.skorKinerja?.skor ?? null, null)
+
+// K. Target turunan (dinamis): UMKM tanpa baris Target tetap dapat skor,
+// diturunkan dari realisasi Okt–Nov-nya sendiri (×1,20; repeat 35%).
+section('K. Target turunan (dinamis)')
+const turunan = compute.targetTurunan('UMKM-999', 'Tes Turunan', null, [
+  { omzet: 1000000, transaksi: 10, inquiry: 15 },
+])
+check('targetTurunan omzet ×1,2', turunan?.targetOmzet, 1200000)
+check('targetTurunan transaksi ×1,2', turunan?.targetTransaksi, 12)
+check('targetTurunan inquiry ×1,2', turunan?.targetInquiry, 18)
+check('targetTurunan repeat 35%', turunan?.targetRepeat, 4)
+check('targetTurunan produk aktif 0', turunan?.targetProdukAktif, 0)
+check('targetTurunan kanal 3', turunan?.targetKanalAktif, 3)
+check('targetTurunan konversi 13', turunan?.targetKonversi, 13)
+check('targetTurunan null bila tanpa transaksi', compute.targetTurunan('UMKM-999', 'Tes', null, []), null)
+// Dialog Miumosa TANPA baris Target-nya: skor omzet/transaksi harus
+// muncul dari turunan (1.567.410 / 1.880.892 = 83; 9 / 11 = 82).
+const dataTanpaTarget = { ...data, targets: data.targets.filter((t) => t.namaUmkm !== 'Miumosa') }
+const miumosaTurunan = compute.computeUmkmDetail(dataTanpaTarget, FILTERS, 'Miumosa')
+check('Dialog tanpa Target: skor omzet turunan 83', miumosaTurunan?.skorRows?.find((r) => r.id === 'omzet')?.skor, 83)
+check('Dialog tanpa Target: label target omzet', miumosaTurunan?.skorRows?.find((r) => r.id === 'omzet')?.target, 'Rp 1.880.892')
+check('Dialog tanpa Target: skor transaksi turunan 82', miumosaTurunan?.skorRows?.find((r) => r.id === 'transaksi')?.skor, 82)
 
 console.log(`\n${passed} lolos, ${failed} gagal.`)
 if (failed > 0) { console.log('ADA RUMUS/DATA YANG TIDAK COCOK — lihat baris FAIL di atas.'); process.exit(1) }

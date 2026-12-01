@@ -83,6 +83,10 @@ const target2Rng = mulberry32(20261130)
 const eksporRng = mulberry32(20261201)
 const eksporInquiryRng = mulberry32(20261202)
 const eksporKanalRng = mulberry32(20261203)
+// RNG TERPISAH untuk repeat 28 peserta Ekspor (seed 20261204) —
+// stream sendiri supaya repeat 42 TEI (total 346, seed 20261126)
+// tidak bergeser saat repeat diperluas ke 70 UMKM (2026-12-02).
+const repeatEksporRng = mulberry32(20261204)
 
 /** Bagi `total` bulat ke n bagian mengikuti bobot, jumlah hasil = total persis. */
 function distribute(total, weights, min = 0) {
@@ -911,25 +915,44 @@ if (!finalOk) { console.error('\nVERIFIKASI AKHIR GAGAL.'); process.exit(1) }
 //      TEI; user bisa mengubahnya di Sheet). Dihitung SETELAH 5b supaya
 //      memakai omzet/transaksi FINAL (basis + 2 transaksi tes + 70
 //      tambahan 30 Nov).
-//      Repeat: total 346 (28,5% seperti mockup lama), dibagi proporsional
-//      transaksi final dengan jitter ±15% (stream repeatRng) — tiap UMKM
-//      ≈ 25–35% dari transaksinya, selalu <= transaksi.
-//      Target (REBASE Okt–Nov, 2026-11-24): omzet & transaksi =
-//      realisasi OKT–NOV per UMKM × 1,15–1,25; repeat = transaksi
-//      Okt–Nov × 0,30–0,40 (min 1); produk aktif = jumlah_produk
-//      (target 100% aktif); konversi = 10–15% (tidak berbasis jendela,
-//      tidak berubah). Semua target WAJIB > 0 (syarat rumus skor).
+//      Repeat: total 346 untuk 42 TEI (28,5% seperti mockup lama),
+//      ditambah total 28 Ekspor yang mengikuti laju yang sama
+//      (stream repeatEksporRng, seed 20261204) — dibagi proporsional
+//      transaksi final dengan jitter ±15%; tiap UMKM ≈ 25–35% dari
+//      transaksinya, selalu <= transaksi.
+//      Target (REBASE Okt–Nov, 2026-11-24; DIPERLUAS ke 70 UMKM
+//      2026-12-02 supaya target mengikuti jumlah UMKM — target
+//      dinamis): omzet & transaksi = realisasi OKT–NOV per UMKM ×
+//      1,15–1,25; repeat = transaksi Okt–Nov × 0,30–0,40 (min 1);
+//      produk aktif = jumlah_produk (target 100% aktif; 0 bila UMKM
+//      tidak punya katalog); konversi = 10–15% (tidak berbasis
+//      jendela, tidak berubah). Semua target WAJIB > 0, kecuali
+//      target produk aktif UMKM tanpa katalog (0).
 // ---------------------------------------------------------------------------
 {
+  // Repeat 42 TEI — TIDAK BERUBAH (stream & total sama seperti
+  // sebelumnya, supaya nilai 42 TEI byte-identik).
   const repeatWeights = umkm.map((u) => u.transaksi * (0.85 + repeatRng() * 0.3))
   distribute(346, repeatWeights, 0).forEach((v, i) => { umkm[i].repeatTransaksi = v })
-  // Basis rebase: realisasi Okt–Nov per UMKM (periode evaluasi).
+  // Repeat 28 Ekspor (2026-12-02, target dinamis): totalnya mengikuti
+  // laju repeat 42 TEI (346 / Σ transaksi 42), dibagi proporsional
+  // transaksi dengan jitter ±15% (stream repeatEksporRng terpisah).
+  // Tanpa ini, repeat agregat (master) hanya menghitung 42 UMKM
+  // sementara penyebutnya 70 UMKM — skor repeat terencerkan.
+  const repeat28Total = Math.round(
+    sum(eksporBaru, (u) => u.transaksi) * 346 / sum(umkm, (u) => u.transaksi),
+  )
+  const repeat28Weights = eksporBaru.map((u) => u.transaksi * (0.85 + repeatEksporRng() * 0.3))
+  distribute(repeat28Total, repeat28Weights, 0).forEach((v, i) => { eksporBaru[i].repeatTransaksi = v })
+  // Basis rebase: realisasi Okt–Nov per UMKM (periode evaluasi) —
+  // dari SEMUA transaksi (42 TEI + 28 Ekspor + tambahan 30 Nov).
   // Urutan pemanggilan targetRng() per UMKM dipertahankan seperti
   // sebelumnya (omzet, transaksi, konversi, repeat) supaya nilai
-  // target_konversi tidak bergeser; dua target baru (inquiry, kanal)
-  // memakai stream target2Rng yang terpisah.
+  // target 42 TEI tidak bergeser — umkmAll diawali 42 TEI dalam
+  // urutan yang sama; dua target baru (inquiry, kanal) memakai
+  // stream target2Rng yang terpisah.
   const oktNov = new Map()
-  for (const t of transactions) {
+  for (const t of [...transactions, ...transactionsEkspor]) {
     if (t.bulan < '2026-10' || t.bulan > '2026-11') continue
     const a = oktNov.get(t.namaUmkm) ?? { omzet: 0, transaksi: 0, inquiry: 0 }
     a.omzet += t.omzet
@@ -937,24 +960,29 @@ if (!finalOk) { console.error('\nVERIFIKASI AKHIR GAGAL.'); process.exit(1) }
     a.inquiry += t.inquiry
     oktNov.set(t.namaUmkm, a)
   }
-  umkm.forEach((u) => {
+  umkmAll.forEach((u) => {
     const base = oktNov.get(u.nama) ?? { omzet: 0, transaksi: 0, inquiry: 0 }
     u.targetOmzet = Math.round(base.omzet * (1.15 + targetRng() * 0.10))
     u.targetTransaksi = Math.round(base.transaksi * (1.15 + targetRng() * 0.10))
-    u.targetProdukAktif = u.jumlahProduk
+    // UMKM tanpa katalog (28 Ekspor) tidak punya target produk aktif:
+    // 0, bukan angka karangan. Skor katalog agregat tidak berubah
+    // (jumlahnya tetap 525) dan dialog UMKM itu tetap "—" untuk katalog.
+    u.targetProdukAktif = u.jumlahProduk ?? 0
     u.targetKonversi = 10 + Math.floor(targetRng() * 6)
     u.targetRepeat = Math.max(1, Math.round(base.transaksi * (0.30 + targetRng() * 0.10)))
     u.targetInquiry = Math.max(1, Math.round(base.inquiry * (1.15 + target2Rng() * 0.10)))
     u.targetKanalAktif = 2 + Math.floor(target2Rng() * 2)
   })
   let ok5c = true
-  ok5c &= check('Total repeat_transaksi', sum(umkm, (u) => u.repeatTransaksi), 346)
-  umkm.forEach((u) => {
+  ok5c &= check('Total repeat_transaksi', sum(umkmAll, (u) => u.repeatTransaksi), 346 + repeat28Total)
+  umkmAll.forEach((u) => {
     if (!(u.repeatTransaksi >= 0 && u.repeatTransaksi <= u.transaksi)) {
       console.error(`  ✗ repeat ${u.nama}: ${u.repeatTransaksi} dari ${u.transaksi} transaksi`); ok5c = false
     }
     for (const [k, v] of [['target_omzet', u.targetOmzet], ['target_transaksi', u.targetTransaksi], ['target_produk_aktif', u.targetProdukAktif], ['target_konversi', u.targetKonversi], ['target_repeat', u.targetRepeat], ['target_inquiry', u.targetInquiry], ['target_kanal_aktif', u.targetKanalAktif]]) {
-      if (!(Number.isInteger(v) && v > 0)) { console.error(`  ✗ ${k} ${u.nama}: ${v} (harus integer > 0)`); ok5c = false }
+      // target_produk_aktif boleh 0 hanya bila UMKM tidak punya katalog.
+      const bolehNol = k === 'target_produk_aktif' && (u.jumlahProduk ?? 0) === 0
+      if (!(Number.isInteger(v) && (v > 0 || bolehNol))) { console.error(`  ✗ ${k} ${u.nama}: ${v} (harus integer > 0)`); ok5c = false }
     }
   })
   if (!ok5c) { console.error('\nVERIFIKASI 5c GAGAL.'); process.exit(1) }
@@ -1013,12 +1041,17 @@ writeFileSync(join(OUT, 'UMKM.csv'), toCsv(
 // DETERMINISTIK (stream targetRng, seed 20261125; target_inquiry &
 // target_kanal_aktif memakai stream target2Rng, seed 20261130): omzet &
 // transaksi = realisasi OKT–NOV × 1,15–1,25; produk aktif = jumlah_produk
-// (target 100% aktif); konversi = 10–15%; repeat = transaksi Okt–Nov ×
-// 0,30–0,40; inquiry = inquiry Okt–Nov × 1,15–1,25; kanal aktif = 2–3.
-// Semua > 0. User bisa mengubah angka ini langsung di Sheet — dashboard
-// menghitung Skor Indikator = min(100, Realisasi/Target × 100) dari tab ini,
-// dengan realisasi pada jendela evaluasi Okt–Nov yang tetap.
-const targetRows = umkm.map((u) => ({
+// (target 100% aktif; 0 bila UMKM tidak punya katalog); konversi = 10–15%;
+// repeat = transaksi Okt–Nov × 0,30–0,40; inquiry = inquiry Okt–Nov ×
+// 1,15–1,25; kanal aktif = 2–3. Semua > 0, kecuali target produk aktif
+// UMKM tanpa katalog (0). Sejak 2026-12-02: 70 baris (semua UMKM),
+// bukan lagi 42 TEI saja. User bisa mengubah angka ini langsung di
+// Sheet — dashboard menghitung Skor Indikator =
+// min(100, Realisasi/Target × 100) dari tab ini, dengan realisasi pada
+// jendela evaluasi Okt–Nov yang tetap. UMKM yang belum punya baris di
+// tab ini tetap dapat skor lewat target turunan di aplikasi (lihat
+// src/lib/compute.ts — targetTurunan).
+const targetRows = umkmAll.map((u) => ({
   id_umkm: u.id, nama_umkm: u.nama, target_omzet: u.targetOmzet, target_transaksi: u.targetTransaksi,
   target_produk_aktif: u.targetProdukAktif, target_konversi: u.targetKonversi,
   target_repeat: u.targetRepeat, target_inquiry: u.targetInquiry, target_kanal_aktif: u.targetKanalAktif,
@@ -1159,7 +1192,7 @@ const FINAL_KLIK = sum(allTransactions, (t) => t.klik)
 const FINAL_NOV_OMZET = sum(allTransactions.filter((t) => t.bulan === '2026-11'), (t) => t.omzet)
 const FINAL_PRODUK = sum(umkm, (u) => u.jumlahProduk)
 const FINAL_PRODUK_AKTIF = sum(umkm, (u) => u.produkAktif)
-const FINAL_REPEAT = sum(umkm, (u) => u.repeatTransaksi)
+const FINAL_REPEAT = sum(umkmAll, (u) => u.repeatTransaksi)
 const FINAL_INQUIRY = sum(allTransactions, (t) => t.inquiry)
 const FINAL_INQUIRY_OKT_NOV = sum(allTransactions.filter((t) => t.bulan >= '2026-10' && t.bulan <= '2026-11'), (t) => t.inquiry)
 const FINAL_KANAL_AKTIF_MEAN = (() => {
@@ -1173,13 +1206,13 @@ const FINAL_KANAL_AKTIF_MEAN = (() => {
   return [...perUmkm.values()].reduce((a, s) => a + s.size, 0) / perUmkm.size
 })()
 const FINAL_KATALOG_TAYANG = katalog.filter((p) => p.statusVerifikasi === 'Tayang').length
-const FINAL_T_OMZET = sum(umkm, (u) => u.targetOmzet)
-const FINAL_T_TRANSAKSI = sum(umkm, (u) => u.targetTransaksi)
-const FINAL_T_PRODUK_AKTIF = sum(umkm, (u) => u.targetProdukAktif)
-const FINAL_T_REPEAT = sum(umkm, (u) => u.targetRepeat)
-const FINAL_T_INQUIRY = sum(umkm, (u) => u.targetInquiry)
-const FINAL_T_KANAL_AKTIF = sum(umkm, (u) => u.targetKanalAktif)
-const FINAL_T_KONVERSI_AVG = sum(umkm, (u) => u.targetKonversi) / umkm.length
+const FINAL_T_OMZET = sum(umkmAll, (u) => u.targetOmzet)
+const FINAL_T_TRANSAKSI = sum(umkmAll, (u) => u.targetTransaksi)
+const FINAL_T_PRODUK_AKTIF = sum(umkmAll, (u) => u.targetProdukAktif)
+const FINAL_T_REPEAT = sum(umkmAll, (u) => u.targetRepeat)
+const FINAL_T_INQUIRY = sum(umkmAll, (u) => u.targetInquiry)
+const FINAL_T_KANAL_AKTIF = sum(umkmAll, (u) => u.targetKanalAktif)
+const FINAL_T_KONVERSI_AVG = sum(umkmAll, (u) => u.targetKonversi) / umkmAll.length
 const FINAL_MITRA = MITRA.map((m) => ({
   nama: m.nama,
   omzet: sum(allTransactions.filter((t) => t.mitra === m.nama), (t) => t.omzet),
