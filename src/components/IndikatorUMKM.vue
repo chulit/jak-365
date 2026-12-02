@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Banknote, ClipboardList, Megaphone, MessagesSquare, RefreshCw, Repeat2, ShoppingCart, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-vue-next'
+import { Banknote, ClipboardList, MessagesSquare, RefreshCw, Repeat2, ShoppingCart, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-vue-next'
 import { formatDelta, formatPercent } from '@/lib/format'
 import type { Indikator, SkorKinerja } from '@/lib/compute'
 import Badge from './ui/Badge.vue'
@@ -11,7 +11,6 @@ import Progress from './ui/Progress.vue'
 
 const ICONS: Record<string, LucideIcon> = {
   katalog: ClipboardList,
-  kanal: Megaphone,
   inquiry: MessagesSquare,
   transaksi: ShoppingCart,
   omzet: Banknote,
@@ -78,9 +77,10 @@ defineProps<{ items: Indikator[]; targetsError?: string | null; skorPeriodeLabel
         </div>
         <Progress v-if="item.percent !== null" :value="item.percent" />
       </div>
-      <!-- Skor Kinerja terbobot (6 bobot mockup): Katalog 20% + Kanal 15%
-           + Inquiry 15% + Transaksi 20% + Omzet 20% + Repeat 10%.
-           Hanya tampil bila keenam komponen punya skor; bila satu saja
+      <!-- Skor Kinerja terbobot (5 bobot): Katalog 23,53% + Inquiry
+           17,65% + Transaksi 23,53% + Omzet 23,53% + Repeat 11,76%
+           (Kanal Aktif dibuang 2026-12-02, bobotnya dibagi proporsional).
+           Hanya tampil bila kelima komponen punya skor; bila satu saja
            "—", total ikut "—" (bukan skor parsial). -->
       <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 px-3 py-2.5">
         <div class="flex items-center justify-between gap-3">
@@ -92,7 +92,7 @@ defineProps<{ items: Indikator[]; targetsError?: string | null; skorPeriodeLabel
           <span v-else class="text-sm font-bold text-slate-400">Skor —</span>
         </div>
         <p class="mt-1 text-xs leading-relaxed text-slate-400">
-          Terbobot: Katalog 20% · Kanal Aktif 15% · Inquiry 15% · Transaksi 20% · Omzet 20% · Repeat Order 10%.
+          Terbobot: Katalog 23,53% · Inquiry 17,65% · Transaksi 23,53% · Omzet 23,53% · Repeat Order 11,76%.
           Status: ≥85 Sangat Baik · ≥70 Baik · ≥55 Cukup · di bawah itu Kurang.
         </p>
       </div>

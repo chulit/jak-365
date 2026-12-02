@@ -41,7 +41,7 @@ Sheet itu punya 8 tab. Masing-masing tab dan kegunaannya:
 |---|---|---|
 | `UMKM` | 70 UMKM (42 peserta TEI 2026 + 28 peserta Pendampingan Ekspor 2026, 12 ikut keduanya): nama, pemilik, sektor, wilayah, izin usaha, Instagram/website, penjelasan produk, program, nama perusahaan | Master UMKM, profil usaha di dialog detail |
 | `Mitra` | 6 mitra pemasaran: nama, jenis, kanal, status | Donut pangsa mitra, filter Mitra |
-| `Kanal` | 26 kanal pemasaran referensi (Instagram, Tokopedia, WhatsApp Business, dst.) | Kanal Aktif per UMKM |
+| `Kanal` | 26 kanal pemasaran referensi (Instagram, Tokopedia, WhatsApp Business, dst.) | Referensi kanal (tidak lagi dipakai skor sejak Kanal Aktif dibuang) |
 | `Katalog` | 525 produk dari penjelasan TEI tiap UMKM (497 Tayang, 26 Menunggu, 2 Tidak Disetujui) | Total Produk, Produktivitas Katalog |
 | `Penugasan` | 70 baris: 1 mitra utama per UMKM, periode 01 Okt–31 Des 2026 | Penugasan mitra ke UMKM |
 | `Transaksi` | 1.962 baris agregat bulanan per (UMKM, mitra): pesanan, transaksi, omzet, klik, jumlah inquiry, repeat transaksi | Hampir semua angka: KPI, tren, Top UMKM, skor, Repeat Order, delta |
@@ -54,8 +54,8 @@ Sheet itu punya 8 tab. Masing-masing tab dan kegunaannya:
 
 **Catatan penting:** tab `Transaksi` berisi agregat bulanan, bukan
 transaksi per pesanan. Karena itu "Produk Terlaris per produk" **tidak
-bisa dihitung** dari data ini — yang bisa dihitung adalah Inquiry,
-Kanal Aktif, dan skor terbobot.
+bisa dihitung** dari data ini — yang bisa dihitung adalah Inquiry
+dan skor terbobot.
 
 ### Angka-angka pokok (tidak berubah sejak Jul 2026)
 
@@ -155,18 +155,20 @@ Bagian ini menilai kinerja dengan **skor 0–100 per indikator**:
 > **Skor = min(100, Realisasi / Target × 100)**
 > Targetnya individual per UMKM, dari tab `Target`.
 
-Delapan indikator (nilai agregat saat ini):
+Tujuh indikator (nilai agregat saat ini):
 
 | Indikator | Realisasi (Okt–Nov) | Target | Skor | Bobot |
 |---|---|---|---|---|
-| Produktivitas Katalog (Produk Aktif) | 497 / 525 produk | 525 | 95 | 20% |
-| Kanal Aktif (Kanal Pemasaran) | 2,97 kanal/UMKM | 2,59 | 100 | 15% |
-| Inquiry (Permintaan Masuk) | 1.314 | 1.583 | 83 | 15% |
-| Transaksi (Periode Evaluasi) | 737 | 884 | 83 | 20% |
-| Omzet (Periode Evaluasi) | Rp 139.794.341 | Rp 168.402.842 | 83 | 20% |
+| Produktivitas Katalog (Produk Aktif) | 497 / 525 produk | 525 | 95 | 23,53% |
+| Inquiry (Permintaan Masuk) | 1.314 | 1.583 | 83 | 17,65% |
+| Transaksi (Periode Evaluasi) | 737 | 884 | 83 | 23,53% |
+| Omzet (Periode Evaluasi) | Rp 139.794.341 | Rp 168.402.842 | 83 | 23,53% |
 | Konversi (Klik → Transaksi) | 10,2% (737/7.260) | 12,9% | 79 | — |
-| Repeat Order | 197 | 262 | 75 | 10% |
+| Repeat Order | 197 | 262 | 75 | 11,76% |
 | Pertumbuhan Omzet | −11% (Nov vs Sep) | — | — | — |
+
+(Indikator Kanal Aktif dibuang 2026-12-02; bobot 15%-nya dibagi
+proporsional ke 5 indikator sisanya.)
 
 **Dua hal yang tidak ikut filter periode:**
 
@@ -179,16 +181,16 @@ Delapan indikator (nilai agregat saat ini):
    (T0) dari data: (72.320.341 − 80.850.115) / 80.850.115 = **−11%**.
    Angka negatif ini jujur — omzet Nov memang lebih kecil dari Sep.
 
-**Skor Kinerja** adalah rata-rata terbobot keenam indikator berbobot
-(Katalog 20% + Kanal 15% + Inquiry 15% + Transaksi 20% + Omzet 20% +
-Repeat 10%):
+**Skor Kinerja** adalah rata-rata terbobot kelima indikator berbobot
+(Katalog 23,53% + Inquiry 17,65% + Transaksi 23,53% + Omzet 23,53% +
+Repeat 11,76%):
 
-> **87 — "Sangat Baik"**
+> **85 — "Sangat Baik"**
 
 Status: ≥85 Sangat Baik · ≥70 Baik · ≥55 Cukup · di bawah itu Kurang.
 Konversi dan Pertumbuhan tidak masuk ke Skor Kinerja — Konversi hanya
 indikator pendukung, Pertumbuhan tidak punya target.
-Kalau satu saja dari keenam komponen tidak punya skor (mis. tab Target
+Kalau satu saja dari kelima komponen tidak punya skor (mis. tab Target
 gagal dibaca), Skor Kinerja menampilkan "—", bukan skor parsial.
 
 **Target itu dinamis — mengikuti jumlah UMKM.** Tab `Target` kini
@@ -196,7 +198,7 @@ berisi 70 baris (satu per UMKM), bukan 42 lagi. Dan kalau suatu saat
 ada UMKM baru di master yang belum punya baris Target, dashboard
 tidak menampilkan "—": targetnya **diturunkan otomatis** dari
 realisasi Okt–Nov UMKM itu sendiri (omzet/transaksi/inquiry =
-realisasi × 1,20; repeat = transaksi Okt–Nov × 35%; kanal aktif = 3;
+realisasi × 1,20; repeat = transaksi Okt–Nov × 35%;
 konversi = 13,0%). Target yang ditulis eksplisit di tab `Target`
 selalu menang — turunan hanya dipakai bila barisnya tidak ada.
 
@@ -220,11 +222,11 @@ UMKM itu:
 - **Profil Usaha** — pemilik, program yang diikuti, perusahaan (bila
   diketahui), izin usaha, Instagram/website, dan penjelasan produk
   (dari master UMKM). Ke-70 UMKM kini punya baris Target, jadi
-  dialognya menampilkan skor untuk omzet, transaksi, inquiry, kanal,
+  dialognya menampilkan skor untuk omzet, transaksi, inquiry,
   dan repeat. Pengecualian: katalog tetap "—" untuk 28 Ekspor karena
   mereka tidak punya produk di Katalog — dan Skor Kinerja di dialog
-  mereka tetap "—" karena butuh keenam komponen.
-- **Skor Capaian (vs Target)** — 6 skor indikator UMKM itu beserta
+  mereka tetap "—" karena butuh kelima komponen.
+- **Skor Capaian (vs Target)** — 5 skor indikator UMKM itu beserta
   realisasi vs targetnya, dan Skor Kinerja UMKM itu.
 - **Grafik + tabel bulanan/mingguan** — mengikuti filter periode dan
   tombol Bulanan/Mingguan yang aktif. Peringkat di dialog adalah
@@ -288,8 +290,8 @@ atau menjalankan apa pun.
 2. **Donut mitra.** Jumlahkan keenam mitra — harus 568.023.341.
    Persennya juga bisa dicek: Tokopedia 161.772.526 / 568.023.341
    = 28,5%.
-3. **Skor Kinerja 87.** Hitung dari keenam skor di bawahnya:
-   95×20% + 100×15% + 83×15% + 83×20% + 83×20% + 75×10% = 87.
+3. **Skor Kinerja 85.** Hitung dari kelima skor di bawahnya:
+   95×23,53% + 83×17,65% + 83×23,53% + 83×23,53% + 75×11,76% = 85.
    Kalau satu skor berubah, totalnya harus ikut berubah.
 4. **Konversi.** 737 / 7.260 = 10,2% (Okt–Nov, angka ini ada di
    indikator), skornya 79 = 10,2 / 12,9 × 100.

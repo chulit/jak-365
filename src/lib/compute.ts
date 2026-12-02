@@ -277,15 +277,16 @@ export function katalogCounts(
   return map
 }
 
-/** Bobot evaluasi (docs/ALUR.md, total 100%): Katalog 20%, Kanal Aktif
- *  15%, Inquiry 15%, Transaksi 20%, Omzet 20%, Repeat Order 10%. */
+/** Bobot evaluasi (docs/ALUR.md, total 100%): Katalog 23,53%, Inquiry
+ *  17,65%, Transaksi 23,53%, Omzet 23,53%, Repeat Order 11,76%.
+ *  Kanal Aktif (15%) DIBUANG 2026-12-02 atas perintah user — bobotnya
+ *  dibagi proporsional ke 5 komponen sisanya (bobot lama / 0,85). */
 export const BOBOT = {
-  katalog: 0.2,
-  kanal: 0.15,
-  inquiry: 0.15,
-  transaksi: 0.2,
-  omzet: 0.2,
-  repeat: 0.1,
+  katalog: 0.2353,
+  inquiry: 0.1765,
+  transaksi: 0.2353,
+  omzet: 0.2353,
+  repeat: 0.1176,
 } as const
 export type SkorComponentId = keyof typeof BOBOT
 
@@ -306,7 +307,7 @@ export interface SkorKinerja {
 }
 
 /** Skor Kinerja terbobot = Σ(bobot × skor komponen). Hanya dihitung bila
- *  KEENAM komponen punya skor — bila satu saja "—", total ikut "—"
+ *  KELIMA komponen punya skor — bila satu saja "—", total ikut "—"
  *  (jujur, bukan skor parsial yang menyamar jadi total). */
 export function skorTerbobot(scores: Partial<Record<SkorComponentId, number | null>>): SkorKinerja {
   const entries = (Object.keys(BOBOT) as SkorComponentId[]).map(
@@ -403,13 +404,11 @@ export interface UmkmDetail {
   mitraRows: UmkmMitraRow[]
   /** Total inquiry pada jendela evaluasi Okt–Nov yang tetap. */
   inquiry: number
-  /** Jumlah kanal berbeda pada jendela evaluasi Okt–Nov yang tetap. */
-  kanalAktif: number
-  /** Skor Kinerja terbobot (6 bobot mockup) untuk UMKM ini. */
+  /** Skor Kinerja terbobot (5 bobot) untuk UMKM ini. */
   skorKinerja: SkorKinerja
   /** Skor capaian per UMKM vs target individualnya
-   *  (Omzet, Transaksi, Katalog, Repeat, Inquiry, Kanal) — realisasi
-   *  Omzet/Transaksi/Repeat/Inquiry/Kanal berjangkar ke jendela evaluasi
+   *  (Omzet, Transaksi, Katalog, Repeat, Inquiry) — realisasi
+   *  Omzet/Transaksi/Repeat/Inquiry berjangkar ke jendela evaluasi
    *  Okt–Nov yang tetap (bukan jendela filter dialog); Katalog memakai
    *  total master. */
   skorRows: UmkmSkorRow[]
@@ -493,7 +492,7 @@ export function computeUmkmDetail(data: DashboardData, filters: Filters, nama: s
 
   // Skor capaian per UMKM vs target individualnya (tab Target) —
   // berjangkar ke JENDELA EVALUASI Okt–Nov yang tetap (bukan jendela
-  // filter dialog): Omzet/Transaksi/Inquiry/Kanal/Repeat memakai
+  // filter dialog): Omzet/Transaksi/Inquiry/Repeat memakai
   // realisasi Okt–Nov dari baris Transaksi; Katalog memakai jumlah
   // produk UMKM itu di tab Katalog (DINAMIS, bukan kolom master).
   // Target dicari lewat id_umkm dulu, nama sebagai cadangan
@@ -506,7 +505,6 @@ export function computeUmkmDetail(data: DashboardData, filters: Filters, nama: s
   const omzetEval = sum(txEval.map((t) => t.omzet))
   const transaksiEval = sum(txEval.map((t) => t.transaksi))
   const inquiryEval = sum(txEval.map((t) => t.inquiry))
-  const kanalAktif = new Set(txEval.map((t) => t.idKanal || t.kanal)).size
   const katUmkm = katalogCounts(data.katalog).get(master.idUmkm || nama) ?? { total: 0, aktif: 0 }
   const hasKatalog = katUmkm.total > 0
   const target = (master.idUmkm ? data.targets.find((t) => t.idUmkm === master.idUmkm) : undefined)
@@ -541,16 +539,10 @@ export function computeUmkmDetail(data: DashboardData, filters: Filters, nama: s
       skor: target ? skorIndikator(inquiryEval, target.targetInquiry) : null,
       realisasi: `${fmtInt(inquiryEval)} inquiry`, target: target ? `${fmtInt(target.targetInquiry)} inquiry` : '—',
     },
-    {
-      id: 'kanal', title: 'Kanal Aktif',
-      skor: target ? skorIndikator(kanalAktif, target.targetKanalAktif) : null,
-      realisasi: `${kanalAktif} kanal`, target: target ? `${fmtInt(target.targetKanalAktif)} kanal` : '—',
-    },
   ]
   const skorById = new Map(skorRows.map((r) => [r.id, r.skor]))
   const skorKinerja = skorTerbobot({
     katalog: skorById.get('katalog') ?? null,
-    kanal: skorById.get('kanal') ?? null,
     inquiry: skorById.get('inquiry') ?? null,
     transaksi: skorById.get('transaksi') ?? null,
     omzet: skorById.get('omzet') ?? null,
@@ -591,7 +583,6 @@ export function computeUmkmDetail(data: DashboardData, filters: Filters, nama: s
     periodeLabel: periodeLabel(filters.startMonth, filters.endMonth),
     mitraRows,
     inquiry: inquiryEval,
-    kanalAktif,
     skorKinerja,
     skorRows,
   }
@@ -823,39 +814,22 @@ export function computeDashboard(data: DashboardData, filters: Filters): Compute
   const targetOmzet = sum(targetsFiltered.map((t) => t.targetOmzet))
   const targetTransaksi = sum(targetsFiltered.map((t) => t.targetTransaksi))
   const targetInquiry = sum(targetsFiltered.map((t) => t.targetInquiry))
-  const targetKanalAktifMean = hasTargetData
-    ? sum(targetsFiltered.map((t) => t.targetKanalAktif)) / targetsFiltered.length
-    : 0
   const fmtPct1 = (n: number): string => `${n.toFixed(1).replace('.', ',')}%`
 
-  // Realisasi jendela evaluasi: omzet + inquiry + kanal aktif per UMKM
-  // (rata-rata kanal berbeda per UMKM dalam jendela Okt–Nov).
+  // Realisasi jendela evaluasi: omzet + inquiry (Okt–Nov).
   const omzetEval = sum(txEval.map((t) => t.omzet))
   const inquiryEval = sum(txEval.map((t) => t.inquiry))
-  const kanalPerUmkmEval = new Map<string, Set<string>>()
-  txEval.forEach((t) => {
-    const key = t.idUmkm || t.namaUmkm
-    const s = kanalPerUmkmEval.get(key) ?? new Set<string>()
-    s.add(t.idKanal || t.kanal)
-    kanalPerUmkmEval.set(key, s)
-  })
-  const kanalAktifValues = [...kanalPerUmkmEval.values()].map((s) => s.size)
-  const kanalAktifMean = kanalAktifValues.length > 0
-    ? kanalAktifValues.reduce((a, b) => a + b, 0) / kanalAktifValues.length
-    : 0
-  const fmtMean1 = (n: number): string => n.toFixed(1).replace('.', ',')
 
-  // Skor per komponen (6 bobot mockup) + Skor Kinerja terbobot.
+  // Skor per komponen (5 bobot) + Skor Kinerja terbobot.
   const hasEvalRows = txEval.length > 0
   const skorKatalog = hasProdukData && hasTargetData ? skorIndikator(produkAktif, targetProdukAktif) : null
-  const skorKanal = hasTargetData && hasEvalRows ? skorIndikator(kanalAktifMean, targetKanalAktifMean) : null
   const skorInquiry = hasTargetData && hasEvalRows ? skorIndikator(inquiryEval, targetInquiry) : null
   const skorTransaksi = hasTargetData && hasEvalRows ? skorIndikator(transaksiEval, targetTransaksi) : null
   const skorOmzet = hasTargetData && hasEvalRows ? skorIndikator(omzetEval, targetOmzet) : null
   const skorRepeat = hasRepeatData && hasTargetData ? skorIndikator(repeatFiltered, targetRepeat) : null
   const skorKonversi = hasTargetData && klikEval > 0 ? skorIndikator(konversiPct, targetKonversiAvg) : null
   const skorKinerja = skorTerbobot({
-    katalog: skorKatalog, kanal: skorKanal, inquiry: skorInquiry,
+    katalog: skorKatalog, inquiry: skorInquiry,
     transaksi: skorTransaksi, omzet: skorOmzet, repeat: skorRepeat,
   })
 
@@ -880,12 +854,6 @@ export function computeDashboard(data: DashboardData, filters: Filters): Compute
       display: hasProdukData ? `${fmtInt(produkAktif)} / ${fmtInt(totalProduk)}` : '—', percent: katalogPct, delta: null,
       skor: skorKatalog,
       targetLabel: hasTargetData ? `Target ${fmtInt(targetProdukAktif)} produk` : null,
-    },
-    {
-      id: 'kanal', title: 'Kanal Aktif', sub: '(Kanal Pemasaran)',
-      display: hasEvalRows ? `${fmtMean1(kanalAktifMean)} kanal/UMKM` : '—', percent: null, delta: null,
-      skor: skorKanal,
-      targetLabel: hasTargetData ? `Target ${fmtMean1(targetKanalAktifMean)} kanal/UMKM` : null,
     },
     {
       id: 'inquiry', title: 'Inquiry', sub: '(Permintaan Masuk)',

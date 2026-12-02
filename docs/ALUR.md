@@ -45,12 +45,16 @@ modul lain dipelajari hanya untuk memahami alur/data yang masuk ke dashboard.
 
 | Indikator | Bobot | Dasar penilaian |
 |---|---|---|
-| Kesiapan Produk & Katalog | 20% | Kelengkapan dan kualitas katalog |
-| Kanal Pemasaran Aktif | 15% | Aktivasi kanal pemasaran |
-| Inquiry | 15% | Pertumbuhan permintaan |
-| Transaksi | 20% | Pertumbuhan jumlah transaksi |
-| Omzet | 20% | Pertumbuhan omzet |
-| Repeat Order | 10% | Keberlanjutan pembelian |
+| Kesiapan Produk & Katalog | 23,53% | Kelengkapan dan kualitas katalog |
+| Inquiry | 17,65% | Pertumbuhan permintaan |
+| Transaksi | 23,53% | Pertumbuhan jumlah transaksi |
+| Omzet | 23,53% | Pertumbuhan omzet |
+| Repeat Order | 11,76% | Keberlanjutan pembelian |
+
+(Bobot asli dokumen: Katalog 20%, Kanal Pemasaran Aktif 15%, Inquiry
+15%, Transaksi 20%, Omzet 20%, Repeat 10%. Kanal Aktif **dibuang
+2026-12-02 atas perintah user**; bobot 15%-nya dibagi proporsional
+ke 5 indikator sisanya — bobot lama / 0,85.)
 
 ### 2. Rumus perhitungan
 
@@ -96,11 +100,11 @@ modul lain dipelajari hanya untuk memahami alur/data yang masuk ke dashboard.
 | Realisasi (omzet, transaksi, pesanan, klik, produk) | Ada — dari tab Transaksi + UMKM. Catatan 2026-11-24: kolom `pesanan`/`omzet` dihapus dari tab UMKM (redundan — dashboard menghitung keduanya dari tab Transaksi). |
 | Repeat (jumlah transaksi berulang) | ADA — kolom `repeat_transaksi` di Transaksi (total 575 = 27,6% dari 2.082; Okt–Nov 197, angka contoh deterministik — dibagikan per UMKM proporsional transaksi, lalu per bulan) |
 | Inquiry (jumlah) | ADA — kolom `jumlah_inquiry` di Transaksi (total 3.662; Okt–Nov 1.314, angka contoh deterministik) |
-| Kanal aktif per UMKM (jumlah kanal) | ADA — kolom `id_kanal` di Transaksi; rata-rata 2,97 kanal/UMKM (Okt–Nov) |
+| Kanal aktif per UMKM (jumlah kanal) | ADA (data) — kolom `id_kanal` di Transaksi; rata-rata 2,97 kanal/UMKM (Okt–Nov). **Tidak lagi dipakai skor** sejak Kanal Aktif dibuang 2026-12-02 |
 | Target per UMKM per indikator | ADA — tab Target, 70 baris (semua UMKM; diperluas dari 42 TEI pada 2026-12-02 supaya target mengikuti jumlah UMKM); direbase ke Okt–Nov (Σ omzet Rp 168.402.842, transaksi 884, repeat 262, inquiry 1.583, kanal aktif 181). UMKM tanpa baris Target tetap dapat skor lewat **target turunan** di aplikasi: dihitung dari realisasi Okt–Nov-nya sendiri (×1,20; repeat 35%) |
 | T0 baseline | ADA — T0 = Sep, diturunkan dari baris Sep di Transaksi (Pertumbuhan −11%). Delta KPI (sejak 2026-12-02): jendela terpilih vs jendela sama panjang tepat sebelumnya, dihitung dari Transaksi — tab Ringkasan (total periode sebelumnya) dihapus 2026-12-02 |
 | Rubrik kesiapan katalog | BELUM — butuh data checklist per UMKM |
-| Skor terbobot + status (mis. 88 "Sangat Baik") | ADA — 2026-12-02: Skor Kinerja terbobot agregat 87 "Sangat Baik" (Katalog 95, Kanal 100, Inquiry 83, Transaksi 83, Omzet 83, Repeat 75); per UMKM di dialog detail |
+| Skor terbobot + status (mis. 88 "Sangat Baik") | ADA — 2026-12-02: Skor Kinerja terbobot agregat 85 "Sangat Baik" (Katalog 95, Inquiry 83, Transaksi 83, Omzet 83, Repeat 75); per UMKM di dialog detail |
 
 ## Model data — ID unik (keputusan user 2026-11-24)
 
@@ -123,7 +127,7 @@ modul lain dipelajari hanya untuk memahami alur/data yang masuk ke dashboard.
   agregat bulanan per (`id_umkm`, `id_mitra`), ditambah kolom
   `jumlah_inquiry` dan `id_kanal` (+ label `kanal_pemesanan`).
   Konsekuensi: Produk Terlaris per produk TIDAK bisa dihitung dari
-  agregat; yang bisa: Inquiry, Kanal Aktif, skor terbobot.
+  agregat; yang bisa: Inquiry, skor terbobot.
 - **Nama produk Katalog (keputusan user 2026-11-24)**: diturunkan dari
   `penjelasan_produk` TEI masing-masing UMKM; jumlah per UMKM =
   `jumlah_produk` (total 525). Bila deskripsi tidak menyebut produk

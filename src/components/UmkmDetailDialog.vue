@@ -303,7 +303,7 @@ const mitraOption = computed<EChartsOption>(() => {
             </h3>
             <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Skor = min(100, Realisasi / Target × 100). Target individual per UMKM dari tab Target di Google Sheet.
-              Omzet, Transaksi, Repeat, Inquiry, dan Kanal dihitung pada periode evaluasi Okt–Nov yang tetap (target ditetapkan
+              Omzet, Transaksi, Repeat, dan Inquiry dihitung pada periode evaluasi Okt–Nov yang tetap (target ditetapkan
               untuk periode itu); Katalog memakai total master. Angka lain di dialog tetap mengikuti periode yang dipilih.
             </p>
             <div class="mt-3 space-y-3">
@@ -319,7 +319,7 @@ const mitraOption = computed<EChartsOption>(() => {
                 <Progress v-if="row.skor !== null" :value="row.skor" class="mt-1.5" />
               </div>
             </div>
-            <!-- Skor Kinerja terbobot (6 bobot mockup) untuk UMKM ini. -->
+            <!-- Skor Kinerja terbobot (5 bobot) untuk UMKM ini. -->
             <div class="mt-4 flex items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-700 pt-3">
               <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">Skor Kinerja</p>
               <div v-if="detail.skorKinerja.skor !== null" class="flex items-center gap-1.5">
@@ -329,7 +329,7 @@ const mitraOption = computed<EChartsOption>(() => {
               <span v-else class="text-sm font-bold text-slate-400">Skor —</span>
             </div>
             <p class="mt-1 text-xs leading-relaxed text-slate-400">
-              Terbobot: Katalog 20% · Kanal Aktif 15% · Inquiry 15% · Transaksi 20% · Omzet 20% · Repeat Order 10%.
+              Terbobot: Katalog 23,53% · Inquiry 17,65% · Transaksi 23,53% · Omzet 23,53% · Repeat Order 11,76%.
             </p>
           </div>
 

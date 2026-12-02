@@ -262,10 +262,6 @@ check('Omzet Okt–Nov', indEval.omzet, 139794341)
 check('Transaksi Okt–Nov', indEval.transaksi, 737)
 check('Inquiry Okt–Nov', indEval.inquiry, 1314)
 check('Klik Okt–Nov', indEval.klik, 7260)
-const kanalPerUmkm = {}
-evalTx.forEach((t) => { (kanalPerUmkm[t.idUmkm] ??= new Set()).add(t.idKanal) })
-const kanalMean = Object.values(kanalPerUmkm).reduce((a, s) => a + s.size, 0) / Object.keys(kanalPerUmkm).length
-check('Kanal aktif mean/UMKM', kanalMean, 2.97, 0.01)
 // Repeat (DINAMIS): jumlah kolom repeat_transaksi pada baris Transaksi
 // dalam jendela Okt–Nov — tanpa penskalaan dari master.
 const repeatEval = sum(evalTx.map((t) => t.repeat ?? 0))
@@ -277,7 +273,6 @@ section('E. Skor indikator (aplikasi vs rumus)')
 const skor = (realisasi, target) => Math.min(100, Math.round((realisasi / target) * 100))
 const indSkor = {
   katalog: skor(data.katalog.filter((p) => p.statusVerifikasi === 'Tayang').length, sum(data.targets.map((t) => t.targetProdukAktif))),
-  kanal: skor(kanalMean, sum(data.targets.map((t) => t.targetKanalAktif)) / data.targets.length),
   inquiry: skor(indEval.inquiry, sum(data.targets.map((t) => t.targetInquiry))),
   transaksi: skor(indEval.transaksi, sum(data.targets.map((t) => t.targetTransaksi))),
   omzet: skor(indEval.omzet, sum(data.targets.map((t) => t.targetOmzet))),
@@ -285,14 +280,15 @@ const indSkor = {
   konversi: skor(indEval.transaksi / indEval.klik * 100, sum(data.targets.map((t) => t.targetKonversi)) / data.targets.length),
 }
 const appSkor = Object.fromEntries(app.indikator.map((i) => [i.id, i.skor]))
-for (const [id, harapan] of [['katalog', 95], ['kanal', 100], ['inquiry', 83], ['transaksi', 83], ['omzet', 83], ['repeat', 75], ['konversi', 79]]) {
+for (const [id, harapan] of [['katalog', 95], ['inquiry', 83], ['transaksi', 83], ['omzet', 83], ['repeat', 75], ['konversi', 79]]) {
   check(`Skor ${id} (aplikasi)`, appSkor[id], indSkor[id])
   check(`Skor ${id} = ${harapan}`, indSkor[id], harapan)
 }
-const bobot = { katalog: 0.2, kanal: 0.15, inquiry: 0.15, transaksi: 0.2, omzet: 0.2, repeat: 0.1 }
+// Bobot baru 2026-12-02 (Kanal Aktif dibuang, 15% dibagi proporsional).
+const bobot = { katalog: 0.2353, inquiry: 0.1765, transaksi: 0.2353, omzet: 0.2353, repeat: 0.1176 }
 const indTerbobot = Math.round(Object.entries(bobot).reduce((a, [k, w]) => a + w * indSkor[k], 0))
 check('Skor Kinerja terbobot (aplikasi)', app.skorKinerja.skor, indTerbobot)
-check('Skor Kinerja = 87 Sangat Baik', indTerbobot, 87)
+check('Skor Kinerja = 85 Sangat Baik', indTerbobot, 85)
 check('Status Skor Kinerja', app.skorKinerja.status, 'Sangat Baik')
 const pertumbuhan = (72320341 - 80850115) / 80850115 * 100
 check('Pertumbuhan (Nov vs Sep)', pertumbuhan, -10.55, 0.1)
@@ -328,7 +324,6 @@ const chipTarget = data.targets.find((t) => t.namaUmkm === 'Chipsychips')
 const chipEval = {
   omzet: sum(chipTx.map((t) => t.omzet)), transaksi: sum(chipTx.map((t) => t.transaksi)),
   inquiry: sum(chipTx.map((t) => t.inquiry)),
-  kanal: new Set(chipTx.map((t) => t.idKanal || t.kanal)).size,
   repeat: sum(chipTx.map((t) => t.repeat ?? 0)),
   produkAktif: data.katalog.filter((p) => p.namaUmkm === 'Chipsychips' && p.statusVerifikasi === 'Tayang').length,
 }
@@ -338,7 +333,6 @@ const chipSkor = {
   katalog: skor(chipEval.produkAktif, chipTarget.targetProdukAktif),
   repeat: skor(chipEval.repeat, chipTarget.targetRepeat),
   inquiry: skor(chipEval.inquiry, chipTarget.targetInquiry),
-  kanal: skor(chipEval.kanal, chipTarget.targetKanalAktif),
 }
 check('Dialog omzet jendela', detail.omzet, chipEval.omzet)
 check('Dialog transaksi jendela', detail.transaksi, chipEval.transaksi)
@@ -380,11 +374,11 @@ check('Dialog Miumosa transaksi 9', miumosa?.transaksi, 9)
 check('Dialog Miumosa program', miumosa?.program, 'Pendampingan Ekspor 2026')
 check('Dialog Miumosa perusahaan', miumosa?.namaPerusahaan, 'PT. Miumosa Artha Mandiri')
 check('Dialog Miumosa peringkat 44–70', miumosa !== null && miumosa.rank >= 44 && miumosa.rank <= 70, true)
-// Sejak 2026-12-02 Miumosa (Ekspor) punya baris Target: 5 dari 6 skor
+// Sejak 2026-12-02 Miumosa (Ekspor) punya baris Target: 4 dari 5 skor
 // terisi; hanya katalog yang tetap "—" (tidak punya produk). Skor
-// Kinerja dialog tetap "—" karena skorTerbobot butuh keenam komponen.
+// Kinerja dialog tetap "—" karena skorTerbobot butuh kelima komponen.
 check('Dialog Miumosa skor katalog —', miumosa?.skorRows?.find((r) => r.id === 'katalog')?.skor ?? null, null)
-check('Dialog Miumosa 5 skor lain terisi', miumosa?.skorRows?.filter((r) => r.id !== 'katalog').every((r) => r.skor !== null) ?? false, true)
+check('Dialog Miumosa 4 skor lain terisi', miumosa?.skorRows?.filter((r) => r.id !== 'katalog').every((r) => r.skor !== null) ?? false, true)
 check('Dialog Miumosa Skor Kinerja —', miumosa?.skorKinerja?.skor ?? null, null)
 
 // K. Target turunan (dinamis): UMKM tanpa baris Target tetap dapat skor,
