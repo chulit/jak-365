@@ -193,7 +193,7 @@ onMounted(() => {
             <IndikatorUMKM :items="dashboard.indikator" :targets-error="dashboard.targetsError" :skor-periode-label="dashboard.skorPeriodeLabel" :skor-kinerja="dashboard.skorKinerja" />
           </div>
           <div class="min-w-0 lg:col-span-3">
-            <TopUmkmTable :rows="dashboard.topUmkm" @select="selectUmkm" @show-all="showAllUmkm = true" />
+            <TopUmkmTable :rows="dashboard.topUmkm" :total-omzet="dashboard.totalOmzet" @select="selectUmkm" @show-all="showAllUmkm = true" />
           </div>
         </section>
 

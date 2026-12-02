@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { ChevronDown, ChevronRight, Leaf, MousePointerClick, Palette, Shirt, Sparkles, Store, Trophy, UtensilsCrossed, type LucideIcon } from 'lucide-vue-next'
 import { formatNumber, formatRupiah } from '@/lib/format'
 import type { TopUmkmRow } from '@/lib/compute'
@@ -29,11 +30,19 @@ const CATEGORY_BG: Record<string, string> = {
   'Pertanian & Olahan': 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
 }
 
-const props = defineProps<{ rows: TopUmkmRow[] }>()
+const props = defineProps<{ rows: TopUmkmRow[]; totalOmzet?: number }>()
 const emit = defineEmits<{
   (e: 'select', nama: string): void
   (e: 'show-all'): void
 }>()
+
+// 5 baris yang ditampilkan + totalnya (untuk strip ringkasan di bawah).
+const top5 = computed(() => props.rows.slice(0, 5))
+const top5Omzet = computed(() => top5.value.reduce((a, r) => a + r.omzet, 0))
+const top5Transaksi = computed(() => top5.value.reduce((a, r) => a + r.transaksi, 0))
+const top5Share = computed(() =>
+  props.totalOmzet && props.totalOmzet > 0 ? (top5Omzet.value / props.totalOmzet) * 100 : null,
+)
 
 function onRowKeydown(e: KeyboardEvent, nama: string): void {
   if (e.key === 'Enter' || e.key === ' ') {
@@ -67,10 +76,14 @@ function onRowKeydown(e: KeyboardEvent, nama: string): void {
         <ChevronDown class="size-3" />
       </Button>
     </CardHeader>
-    <CardContent class="flex-1">
-      <Table>
+    <!-- Tabel mengisi penuh tinggi kartu di desktop (h-full): 5 baris
+         merata ke bawah seperti kartu Indikator di sebelahnya, bukan
+         menumpuk di atas lalu kosong. Di HP tinggi kartu = isi, jadi
+         baris tetap rapat seperti biasa. -->
+    <CardContent class="flex flex-1 flex-col">
+      <Table class="min-h-0 flex-1">
         <TableHeader>
-          <TableRow>
+          <TableRow class="h-11">
             <TableHead class="w-10">No.</TableHead>
             <TableHead>Nama UMKM</TableHead>
             <TableHead>Kategori</TableHead>
@@ -81,7 +94,7 @@ function onRowKeydown(e: KeyboardEvent, nama: string): void {
         </TableHeader>
         <TableBody>
           <TableRow
-            v-for="row in props.rows.slice(0, 5)"
+            v-for="row in top5"
             :key="row.nama"
             role="button"
             tabindex="0"
@@ -123,6 +136,16 @@ function onRowKeydown(e: KeyboardEvent, nama: string): void {
           </TableRow>
         </TableBody>
       </Table>
+      <!-- Strip ringkasan 5 besar — menutup bawah kartu dengan angka
+           yang berguna, bukan ruang kosong. -->
+      <div v-if="top5.length > 0" class="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        Total 5 besar:
+        <span class="font-semibold text-slate-900 dark:text-slate-100">{{ formatRupiah(top5Omzet) }}</span>
+        · {{ formatNumber(top5Transaksi) }} transaksi
+        <span v-if="top5Share !== null">
+          · <span class="font-semibold text-slate-900 dark:text-slate-100">{{ top5Share.toFixed(1).replace('.', ',') }}%</span> dari total omzet
+        </span>
+      </div>
     </CardContent>
   </Card>
 </template>
