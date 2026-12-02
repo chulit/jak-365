@@ -170,9 +170,13 @@ onMounted(() => {
           />
         </section>
 
-        <!-- Grafik -->
-        <section class="grid gap-4 lg:grid-cols-5">
-          <div class="min-w-0 lg:col-span-3">
+        <!-- Grafik — layout 5 kolom baru mulai xl (1280), bukan lg:
+             di 1024–1279 kartu Donat terlalu sempit (legenda meluber
+             sampai keluar kartu) dan tabel Top 5 butuh ~572px padahal
+             kartunya cuma ~538px, jadi muncul scroll ke samping.
+             Di bawah xl kedua kartu menumpuk penuh lebar, lega. -->
+        <section class="grid gap-4 xl:grid-cols-5">
+          <div class="min-w-0 xl:col-span-3">
             <OmzetChart
               :points="dashboard.trendPoints"
               :weekly-points="dashboard.weeklyPoints"
@@ -182,17 +186,19 @@ onMounted(() => {
               @update:granularity="granularity = $event"
             />
           </div>
-          <div class="min-w-0 lg:col-span-2">
+          <div class="min-w-0 xl:col-span-2">
             <MitraDonut :rows="dashboard.mitra" :total="dashboard.totalOmzet" />
           </div>
         </section>
 
-        <!-- Indikator + Top UMKM -->
-        <section class="grid gap-4 lg:grid-cols-5">
-          <div class="min-w-0 lg:col-span-2">
+        <!-- Indikator + Top UMKM — sama seperti Grafik: 5 kolom mulai
+             xl (1280). Di 1024–1279 kartu Top 5 terlalu sempit untuk
+             tabelnya, jadi tabel ikut menumpuk penuh lebar. -->
+        <section class="grid gap-4 xl:grid-cols-5">
+          <div class="min-w-0 xl:col-span-2">
             <IndikatorUMKM :items="dashboard.indikator" :targets-error="dashboard.targetsError" :skor-periode-label="dashboard.skorPeriodeLabel" :skor-kinerja="dashboard.skorKinerja" />
           </div>
-          <div class="min-w-0 lg:col-span-3">
+          <div class="min-w-0 xl:col-span-3">
             <TopUmkmTable :rows="dashboard.topUmkm" :total-omzet="dashboard.totalOmzet" @select="selectUmkm" @show-all="showAllUmkm = true" />
           </div>
         </section>
