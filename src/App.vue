@@ -3,7 +3,6 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import {
   Banknote,
   CheckCircle2,
-  MousePointerClick,
   Package,
   ShoppingCart,
   Users,
@@ -31,7 +30,6 @@ const STORAGE_KEY = 'monev-sheet-id'
 const KPI_META: Record<string, { icon: LucideIcon; iconClass: string }> = {
   umkm: { icon: Users, iconClass: 'bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400' },
   produk: { icon: Package, iconClass: 'bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-400' },
-  klik: { icon: MousePointerClick, iconClass: 'bg-pink-50 dark:bg-pink-500/15 text-pink-600 dark:text-pink-400' },
   pesanan: { icon: ShoppingCart, iconClass: 'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400' },
   transaksi: { icon: CheckCircle2, iconClass: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' },
   omzet: { icon: Banknote, iconClass: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' },
@@ -155,11 +153,14 @@ onMounted(() => {
           />
         </section>
 
-        <!-- KPI -->
-        <section class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6">
+        <!-- KPI: 5 kartu. Omzet (kartu terakhir) melebar penuh di HP
+             (2 kolom) dan tablet (3 kolom) supaya tidak ada kartu yang
+             sendirian di barisnya; di layar lebar ke-5 kartu sebaris. -->
+        <section class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
           <KpiCard
             v-for="kpi in dashboard.kpis"
             :key="kpi.id"
+            :class="kpi.id === 'omzet' ? 'col-span-2 md:col-span-2 xl:col-span-1' : ''"
             :title="kpi.title"
             :value="kpi.value"
             :delta="kpi.delta"

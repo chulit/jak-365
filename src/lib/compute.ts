@@ -607,14 +607,14 @@ export interface ComputedDashboard {
   /** Label jendela evaluasi untuk seksi skor, mis. "Periode evaluasi
    *  Okt–Nov" — menjelaskan kenapa skor tidak mengikuti filter periode. */
   skorPeriodeLabel: string
-  /** Skor Kinerja terbobot agregat (6 bobot mockup) + status. */
+  /** Skor Kinerja terbobot agregat (5 bobot) + status. */
   skorKinerja: SkorKinerja
   /** Pesan error bila tab Target gagal dibaca (null = Target terbaca);
    *  diteruskan ke seksi Capaian Indikator agar skor tampil "—" dengan
    *  catatan jujur, bukan angka contoh dari sample.ts. */
   targetsError: string | null
   /** Nilai mentah untuk caption / debugging. */
-  totals: { umkmAktif: number; produk: number; klik: number; pesanan: number; transaksi: number; omzet: number }
+  totals: { umkmAktif: number; produk: number; pesanan: number; transaksi: number; omzet: number }
 }
 
 const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0)
@@ -692,7 +692,6 @@ export function computeDashboard(data: DashboardData, filters: Filters): Compute
   const hasProdukData = master.some((u) => katOf(u).total > 0)
   const totalProduk = sum(master.map((u) => katOf(u).total))
   const produkAktif = sum(master.map((u) => katOf(u).aktif))
-  const klik = sum(tx.map((t) => t.klik))
   const pesanan = sum(tx.map((t) => t.pesanan))
   const transaksi = sum(tx.map((t) => t.transaksi))
   const omzet = sum(tx.map((t) => t.omzet))
@@ -712,7 +711,6 @@ export function computeDashboard(data: DashboardData, filters: Filters): Compute
     prev > 0 && current > 0 ? current / prev - 1 : null
   const winTx = tx.filter(inWindow)
   const prevTx = tx.filter(inPrevWindow)
-  const deltaKlik = deltaVs(sum(winTx.map((t) => t.klik)), sum(prevTx.map((t) => t.klik)))
   const deltaPesanan = deltaVs(sum(winTx.map((t) => t.pesanan)), sum(prevTx.map((t) => t.pesanan)))
   const deltaTransaksi = deltaVs(sum(winTx.map((t) => t.transaksi)), sum(prevTx.map((t) => t.transaksi)))
   const deltaOmzet = deltaVs(sum(winTx.map((t) => t.omzet)), sum(prevTx.map((t) => t.omzet)))
@@ -726,7 +724,6 @@ export function computeDashboard(data: DashboardData, filters: Filters): Compute
   const kpis: Kpi[] = [
     { id: 'umkm', title: 'UMKM Aktif', value: fmtInt(umkmAktif), delta: null },
     { id: 'produk', title: 'Total Produk', value: hasProdukData ? fmtInt(totalProduk) : '—', delta: null },
-    { id: 'klik', title: 'Total Klik Link', value: fmtInt(klik), delta: deltaKlik, deltaLabel },
     { id: 'pesanan', title: 'Total Pesanan', value: fmtInt(pesanan), delta: deltaPesanan, deltaLabel },
     { id: 'transaksi', title: 'Total Transaksi', value: fmtInt(transaksi), delta: deltaTransaksi, deltaLabel },
     { id: 'omzet', title: 'Total Omzet', value: fmtRp(omzet), delta: deltaOmzet, deltaLabel },
@@ -911,7 +908,7 @@ export function computeDashboard(data: DashboardData, filters: Filters): Compute
     skorPeriodeLabel: EVAL_LABEL,
     skorKinerja,
     targetsError: data.targetsError ?? null,
-    totals: { umkmAktif, produk: totalProduk, klik, pesanan, transaksi, omzet },
+    totals: { umkmAktif, produk: totalProduk, pesanan, transaksi, omzet },
   }
 }
 

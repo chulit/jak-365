@@ -240,7 +240,6 @@ check('Total Transaksi (aplikasi)', app.totals.transaksi, indTotal.transaksi)
 check('Total Transaksi = 2.082', indTotal.transaksi, 2082)
 check('Total Pesanan (aplikasi)', app.totals.pesanan, indTotal.pesanan)
 check('Total Pesanan = 2.445', indTotal.pesanan, 2445)
-check('Total Klik (aplikasi)', app.totals.klik, indTotal.klik)
 check('Total Klik = 21.397', indTotal.klik, 21397)
 check('Total Inquiry', indTotal.inquiry, 3662)
 check('Klik_Link total = kolom klik Transaksi', sum(rowsToObjects(tabs.Klik_Link).map((r) => num(r.klik))), indTotal.klik)
@@ -299,7 +298,7 @@ section('F. Delta KPI vs jendela sebelumnya')
 const prevTx = tx.filter((t) => t.bulan >= '2026-08' && t.bulan <= '2026-09')
 const winTx = tx.filter((t) => t.bulan >= '2026-10' && t.bulan <= '2026-11')
 const deltaInd = (key) => sum(winTx.map((t) => t[key])) / sum(prevTx.map((t) => t[key])) - 1
-for (const id of ['omzet', 'transaksi', 'pesanan', 'klik']) {
+for (const id of ['omzet', 'transaksi', 'pesanan']) {
   const kpi = app.kpis.find((k) => k.id === id)
   check(`Delta ${id} (aplikasi)`, kpi.delta, deltaInd(id), 0.002)
   check(`Delta ${id} label`, kpi.deltaLabel, 'vs Agu – Sep 2026')

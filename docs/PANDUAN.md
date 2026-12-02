@@ -45,7 +45,7 @@ Sheet itu punya 8 tab. Masing-masing tab dan kegunaannya:
 | `Katalog` | 525 produk dari penjelasan TEI tiap UMKM (497 Tayang, 26 Menunggu, 2 Tidak Disetujui) | Total Produk, Produktivitas Katalog |
 | `Penugasan` | 70 baris: 1 mitra utama per UMKM, periode 01 Okt–31 Des 2026 | Penugasan mitra ke UMKM |
 | `Transaksi` | 1.962 baris agregat bulanan per (UMKM, mitra): pesanan, transaksi, omzet, klik, jumlah inquiry, repeat transaksi | Hampir semua angka: KPI, tren, Top UMKM, skor, Repeat Order, delta |
-| `Klik_Link` | Klik link per mitra per bulan | Total Klik Link |
+| `Klik_Link` | Klik link per mitra per bulan | Cek silang total klik (tidak tampil sebagai kartu) |
 | `Target` | Target per UMKM: omzet, transaksi, produk aktif, repeat, inquiry, kanal aktif | Semua skor (realisasi dibanding target) |
 
 (Tab `Ringkasan` — total periode sebelumnya untuk delta — dihapus
@@ -64,7 +64,6 @@ dan skor terbobot.
 | Total Omzet (Jul–Nov) | Rp 568.023.341 |
 | Total Transaksi | 2.082 |
 | Total Pesanan | 2.445 |
-| Total Klik Link | 21.397 |
 | Total Inquiry | 3.662 (Okt–Nov: 1.314) |
 | Total Produk / Produk Aktif | 525 / 497 |
 | Repeat Order | 575 (27,6%) |
@@ -88,30 +87,33 @@ ulang semua angka di bawahnya.
 
 ---
 
-## 3. Kartu KPI (6 kartu di bawah filter)
+## 3. Kartu KPI (5 kartu di bawah filter)
 
 | Kartu | Artinya | Nilai bawaan (Okt–Nov) |
 |---|---|---|
 | **UMKM Aktif** | UMKM yang punya transaksi sampai akhir periode terpilih | 70 |
 | **Total Produk** | Jumlah produk di Katalog (dari master UMKM, tidak ikut periode) | 525 |
-| **Total Klik Link** | Klik link sampai akhir periode terpilih | 21.397 |
 | **Total Pesanan** | Pesanan sampai akhir periode terpilih | 2.445 |
 | **Total Transaksi** | Transaksi sampai akhir periode terpilih | 2.082 |
 | **Total Omzet** | Omzet sampai akhir periode terpilih | Rp 568.023.341 |
+
+(Kartu Total Klik Link dibuang 2026-12-02. Datanya tetap ada di
+tab `Transaksi` dan `Klik_Link` — klik masih dipakai untuk Konversi,
+hanya kartunya yang tidak ditampilkan.)
 
 **Baca dengan hati-hati — angka KPI itu berjalan sejak Jul 2026.**
 "Total Omzet" di periode Okt–Nov menunjukkan Rp 568.023.341, yaitu
 total sejak Jul sampai akhir Nov. Omzet yang khusus terjadi di Okt–Nov
 saja adalah Rp 139.794.341 — angka itu ada di bagian Capaian Indikator
-("Omzet (Periode Evaluasi)"). Prinsip yang sama berlaku untuk Klik,
-Pesanan, dan Transaksi. Titik terakhir grafik Tren selalu sama dengan
+("Omzet (Periode Evaluasi)"). Prinsip yang sama berlaku untuk
+Pesanan dan Transaksi. Titik terakhir grafik Tren selalu sama dengan
 Total Omzet.
 
-**Angka % kecil di bawah 4 kartu terakhir (delta)** membandingkan
+**Angka % kecil di bawah 3 kartu terakhir (delta)** membandingkan
 jendela periode terpilih dengan jendela yang sama panjangnya tepat
 sebelumnya, dihitung dari tab `Transaksi` — bukan dari angka yang
 tersimpan. Bawaan (Okt–Nov vs Agu–Sep): Omzet −30% · Transaksi −11% ·
-Pesanan −13% · Klik −17%. Label di sampingnya menyebut jendelanya
+Pesanan −13%. Label di sampingnya menyebut jendelanya
 ("vs Agu–Sep 2026"). Artinya jujur: omzet bulanan memang menurun
 sejak Jul (Jul Rp 227.961.925 → Nov Rp 72.320.341), jadi Okt–Nov
 berada di bawah Agu–Sep. Kalau jendela terpilih mulai dari Jul 2026
@@ -284,8 +286,8 @@ bisa dicek dari angka lain di layar yang sama, tanpa membuka Sheet
 atau menjalankan apa pun.
 
 1. **KPI vs grafik Tren.** Total Omzet 568.023.341 harus sama persis
-   dengan titik terakhir grafik (Nov). Begitu juga Transaksi 2.082,
-   Pesanan 2.445, Klik 21.397. Kalau ada yang beda, ada yang salah
+   dengan titik terakhir grafik (Nov). Begitu juga Transaksi 2.082
+   dan Pesanan 2.445. Kalau ada yang beda, ada yang salah
    hitung.
 2. **Donut mitra.** Jumlahkan keenam mitra — harus 568.023.341.
    Persennya juga bisa dicek: Tokopedia 161.772.526 / 568.023.341
